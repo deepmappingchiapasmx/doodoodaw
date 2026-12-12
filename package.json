@@ -1,0 +1,35 @@
+{
+  "name": "doodoodaw",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DooDooDaw (DDD) - Open source DAW focused on fast performance, live sets and streamlined production.",
+  "license": "AGPL-3.0-or-later",
+  "author": "Estanyol (Deep Mapping) <deepmapping.chiapas@gmail.com>",
+  "homepage": "https://github.com/deepmappingchiapasmx/doodoodaw#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/deepmappingchiapasmx/doodoodaw.git"
+  },
+  "bugs": {
+    "url": "https://github.com/deepmappingchiapasmx/doodoodaw/issues"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "typescript": "~5.9.3",
+    "vite": "^8.3.4"
+  }
+}

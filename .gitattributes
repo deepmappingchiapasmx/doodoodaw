@@ -1,0 +1,17 @@
+# Normalise line endings: LF in the repository, CRLF when checked out on
+# Windows. Without this, git warns on every file and diffs get noisy.
+* text=auto eol=lf
+
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+
+# Binary-ish assets stay untouched.
+*.png binary
+*.wav binary
+*.mp3 binary
+*.ico binary
