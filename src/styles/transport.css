@@ -1,0 +1,240 @@
+/* ========================================================================
+   Transport bar - estilo DAW profesional
+   ======================================================================== */
+
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 14px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  height: var(--transport-h);
+  flex-shrink: 0;
+}
+
+.transport__brand {
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  font-size: var(--font-size-lg);
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.transport__brand span {
+  color: var(--accent);
+}
+
+.transport__group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* --- Playback controls --- */
+
+.btn {
+  padding: 4px 10px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--font-size);
+  font-weight: 600;
+  transition: all 0.1s ease;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: var(--bg-slot-hover);
+  border-color: var(--line-soft);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--bg-slot);
+  font-weight: 700;
+}
+
+.btn--play {
+  min-width: 60px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.btn--play.is-playing {
+  background: rgba(76, 217, 100, 0.15);
+  border-color: var(--play);
+  color: var(--play);
+}
+
+.btn--play.is-playing:hover {
+  background: rgba(76, 217, 100, 0.25);
+}
+
+.btn--stop {
+  min-width: 56px;
+}
+
+.btn--undo,
+.btn--redo {
+  min-width: 28px;
+  font-size: 13px;
+  padding: 4px 6px;
+}
+
+.btn--undo.is-disabled,
+.btn--redo.is-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn--metronome {
+  min-width: 64px;
+  font-size: var(--font-size-sm);
+}
+
+.btn--metronome.is-on {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(74, 144, 217, 0.15);
+}
+
+/* --- Labels y valores --- */
+
+.transport__label {
+  color: var(--text-faint);
+  font-size: var(--font-size-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+}
+
+.transport__pos {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+  min-width: 100px;
+  font-variant-numeric: tabular-nums;
+}
+
+.transport__value {
+  font-family: var(--font-mono);
+  font-size: var(--font-size);
+  min-width: 52px;
+  padding: 3px 6px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+}
+
+.transport__master {
+  width: 100px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.transport__value--master {
+  min-width: 44px;
+  text-align: right;
+}
+
+/* --- Master meter --- */
+
+.mastermeter {
+  position: relative;
+  width: 8px;
+  height: 24px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+  flex-shrink: 0;
+  margin-left: 6px;
+}
+
+.mastermeter__fill {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(180deg, var(--warn) 0%, var(--ok) 40%, var(--ok) 100%);
+  transition: height 0.05s linear;
+}
+
+/* --- Spacer --- */
+
+.transport__spacer {
+  flex: 1;
+}
+
+/* --- View tabs --- */
+
+.viewtabs {
+  display: flex;
+  gap: 1px;
+}
+
+.viewtab {
+  padding: 4px 12px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  color: var(--text-dim);
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.viewtab:first-child {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+.viewtab:last-child {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.viewtab:hover {
+  background: var(--bg-slot-hover);
+  color: var(--text);
+}
+
+.viewtab.is-on {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.viewtab--solo {
+  border-radius: var(--radius-sm);
+}
+
+/* --- Project actions --- */
+
+.btn--icon {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  border-radius: var(--radius-sm);
+}
+
+.btn--icon:hover {
+  background: var(--bg-slot-hover);
+}

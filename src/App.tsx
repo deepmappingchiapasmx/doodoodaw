@@ -1289,7 +1289,7 @@ export function App() {
 
       <div className="workspace">
         {browserOpen ? (
-          <aside className="browser" aria-label="Navegador">
+          <aside className={`browser${browserOpen ? ' open' : ''}`} aria-label="Navegador">
             <LibraryView
               project={project}
               targetTrackId={libraryTargetTrackId ?? selectedTrack?.id ?? null}
@@ -1307,7 +1307,7 @@ export function App() {
           <div className="stage">{stage}</div>
 
           {detailOpen ? (
-            <section className="detail" aria-label="Detalle de la pista">
+            <section className={`detail${detailOpen ? ' open' : ''}`} aria-label="Detalle de la pista">
               <div className="clipedit">
                 {edited ? (
                   <>

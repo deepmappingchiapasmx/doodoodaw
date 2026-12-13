@@ -1,0 +1,514 @@
+/* ========================================================================
+   Session View - grid profesional
+   ======================================================================== */
+
+.session {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg);
+}
+
+.session__grid {
+  display: grid;
+  align-content: start;
+  min-width: min-content;
+}
+
+.session__tools {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--line);
+  z-index: 6;
+}
+
+/* --- Track header --- */
+
+.track {
+  height: auto;
+  min-height: 64px;
+  background: var(--bg-header);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+
+.track.is-selected {
+  box-shadow: inset 0 -2px 0 var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.track__top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.track__swatch {
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.track__name {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  padding: 2px 4px;
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.track__name:focus {
+  outline: none;
+  border-color: var(--line-focus);
+  background: var(--bg);
+}
+
+.track__type {
+  font-size: 8px;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  letter-spacing: 0.06em;
+}
+
+.track__mixer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.track__toggles {
+  display: flex;
+  gap: 3px;
+}
+
+.tgl {
+  width: 20px;
+  height: 18px;
+  font-size: 9px;
+  font-weight: 700;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  color: var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tgl:hover {
+  background: var(--bg-slot);
+}
+
+.tgl.is-on--mute {
+  background: rgba(255, 59, 48, 0.2);
+  border-color: var(--danger);
+  color: #ffd9d4;
+}
+
+.tgl.is-on--solo {
+  background: rgba(255, 204, 0, 0.2);
+  border-color: var(--warn);
+  color: #ffe9bd;
+}
+
+.tgl.is-on--arm {
+  background: rgba(76, 217, 100, 0.2);
+  border-color: var(--play);
+  color: #d8f5dd;
+}
+
+/* --- Fader y pan --- */
+
+.fader {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  min-width: 36px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.fader__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+  opacity: 0.85;
+}
+
+.fader__unity {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.pan {
+  width: 34px;
+  height: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pan__dot {
+  position: absolute;
+  top: 1px;
+  width: 6px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--text-dim);
+  transform: translateX(-50%);
+  left: 50%;
+}
+
+.pan__center {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* --- Meter --- */
+
+.meter {
+  width: 8px;
+  height: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.meter__fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, var(--warn) 0%, var(--ok) 40%, var(--ok) 100%);
+  transition: height 0.05s linear;
+}
+
+/* --- FX button --- */
+
+.fxBtn {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  color: var(--text-faint);
+}
+
+.fxBtn:hover {
+  color: var(--text);
+  border-color: var(--accent-dim);
+}
+
+.fxBtn.has-fx {
+  color: var(--accent);
+  border-color: var(--accent-dim);
+}
+
+.fxBtn.is-open {
+  background: var(--accent-dim);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+/* --- Track delete --- */
+
+.track__del {
+  padding: 2px 6px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--text-faint);
+  cursor: pointer;
+  line-height: 1;
+  font-size: 11px;
+}
+
+.track__del:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+/* --- Clip slots --- */
+
+.clip {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 2px;
+}
+
+.clip__inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: var(--bg-slot);
+  transition: all 0.1s ease;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4px 5px;
+  text-align: left;
+}
+
+.clip__inner:hover {
+  background: var(--bg-slot-hover);
+}
+
+.clip__inner.is-filled {
+  border-color: var(--line);
+}
+
+.clip__inner.is-playing {
+  box-shadow: inset 0 0 0 2px var(--play);
+  background: rgba(76, 217, 100, 0.1);
+}
+
+.clip__inner.is-triggered {
+  box-shadow: inset 0 0 0 2px var(--warn);
+  animation: clipArm 0.6s ease-in-out infinite;
+}
+
+.clip__inner.is-selected {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.clip__inner.is-playing.is-selected {
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px var(--play);
+}
+
+.clip__wave {
+  position: absolute;
+  inset: 3px 4px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.6;
+}
+
+.clip__wave i {
+  flex: 1;
+  min-width: 1px;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 1px;
+}
+
+.clip__name,
+.clip__meta {
+  position: relative;
+  z-index: 1;
+}
+
+.clip__name {
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  line-height: 1.2;
+}
+
+.clip__meta {
+  font-size: 9px;
+  font-family: var(--font-mono);
+  color: rgba(255, 255, 255, 0.75);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  line-height: 1.2;
+}
+
+.clip__hint {
+  font-size: 14px;
+  color: var(--text-faint);
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+.clip__inner:hover .clip__hint {
+  opacity: 1;
+}
+
+@keyframes clipArm {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* --- Empty slot --- */
+
+.clip__inner:empty {
+  /* handled by JS classes */
+}
+
+/* --- Scene row --- */
+
+.scene {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-header);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-dim);
+  position: sticky;
+  right: 0;
+  z-index: 3;
+}
+
+.scene:hover {
+  background: var(--bg-slot);
+}
+
+.scene.is-active {
+  background: var(--bg-slot);
+}
+
+.scene__name {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 6px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scene__name:focus {
+  background: var(--bg);
+  color: var(--text);
+  outline: 1px solid var(--line);
+}
+
+.scene__launch {
+  flex-shrink: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 6px 0 2px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.scene.is-active .scene__launch {
+  color: var(--accent);
+}
+
+.scene__num {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-faint);
+  flex-shrink: 0;
+  margin-left: 2px;
+}
+
+.scene__del {
+  flex-shrink: 0;
+  margin-right: 4px;
+  padding: 0 4px;
+  background: transparent;
+  border: none;
+  color: var(--text-faint);
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.scene__del:hover {
+  color: var(--danger);
+}
+
+/* --- Track stop --- */
+
+.trackstop {
+  height: 100%;
+  background: var(--bg-header);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-faint);
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.trackstop:hover {
+  color: var(--danger);
+  background: var(--bg-slot);
+}
+
+/* --- Legend --- */
+
+.session__legend {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 6px 4px;
+  background: var(--bg-header);
+  border-left: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-faint);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
