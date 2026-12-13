@@ -1,23 +1,40 @@
 /**
- * DooDooDaw - Project data model.
+ * DooDooDaw - Project data model (professional).
  *
  * This file is the single source of truth for project shape. If you need a new
  * field, add it here first, then bump SCHEMA_VERSION.
  *
- * See docs/ARCHITECTURE.md for the rules that govern this model.
+ * Model covers: Session View, Arrangement View, mixer (sends/returns/groups/
+ * master), automation, MIDI mapping, warp markers, rendering, and plugin
+ * hosting placeholders. Nothing here depends on Web Audio or any host API.
  */
 
 export type TrackId = string
 export type ClipId = string
 export type SceneId = string
+export type DeviceId = string
+export type LaneId = string
+export type GroupId = string
+export type ReturnId = string
+export type AutomationLaneId = string
+export type PluginId = string
 
 /** Bump when the project shape changes in a way that needs migration. */
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 6
 
 /** Default master bus level, linear gain (1 = unity). */
 export const DEFAULT_MASTER_VOLUME = 0.85
 
-export type TrackType = 'audio' | 'midi' | 'instrument' | 'group' | 'master'
+/** Default ceiling for the master limiter (dBFS). */
+export const DEFAULT_MASTER_CEILING_DB = -1.0
+
+export type TrackType =
+  | 'audio'
+  | 'midi'
+  | 'instrument'
+  | 'group'
+  | 'return'
+  | 'master'
 
 /**
  * Mixer state for a single track.
@@ -26,11 +43,19 @@ export type TrackType = 'audio' | 'midi' | 'instrument' | 'group' | 'master'
  * (1 = unity), pan is bipolar (-1 hard left, +1 hard right).
  */
 export interface TrackMixer {
-  volume: number
-  pan: number
+  volume: number          // 0..2 (0 = silence, 1 = unity, >1 headroom)
+  pan: number             // -1..1
   muted: boolean
   solo: boolean
   armed: boolean
+  /** Pre-fader send level to each return track, keyed by return track id. */
+  sends?: Record<ReturnId, number>   // 0..1 each
+  /** Mono/stereo collapse for the track. */
+  mono?: boolean
+  /** Phase invert. */
+  phaseInvert?: boolean
+  /** Input monitoring (for armed audio/midi tracks). */
+  inputMonitor?: 'off' | 'auto' | 'on'
 }
 
 /** One cell of a track's step sequencer. */
@@ -39,17 +64,10 @@ export interface SequencerStep {
   on: boolean
   /** Semitone offset from the scale root. Ignored for percussion. */
   note: number
-  /** 0..1 */
+  /** 0..1 velocity. */
   velocity: number
 }
 
-/**
- * Per-track step sequencer.
- *
- * Steps are equal length in beats, so the grid follows the project tempo.
- * Melodic tracks pick a degree of the active scale rather than a raw
- * semitone, which is what makes it hard to play a note that clashes.
- */
 /** How a held set of notes is unfolded over time. */
 export type ArpMode = 'off' | 'up' | 'down' | 'updown' | 'random'
 
@@ -102,7 +120,6 @@ export interface OscPatch {
   release: number
 }
 
-/** 'library' plays a built-in voice. 'osc' plays `osc`. */
 export type SequencerSource = 'library' | 'osc'
 
 export function defaultOscillatorPart(index: number): OscillatorPart {
@@ -115,7 +132,6 @@ export function defaultOscillatorPart(index: number): OscillatorPart {
   }
 }
 
-/** A plain saw, so the first note is obviously an oscillator. */
 export function defaultOscPatch(): OscPatch {
   return {
     oscillators: [
@@ -159,17 +175,24 @@ export interface Track {
   name: string
   type: TrackType
   color: string
+  icon?: string
   mixer: TrackMixer
   /** Insert effects, in signal order. The first added is applied first. */
   devices: EffectInstance[]
   /** Null until the track is given a sequencer. */
   sequencer: TrackSequencer | null
+  /** Group this track belongs to (folder/group tracks). */
+  groupId?: GroupId | null
+  /** Output routing: which track/group receives this track's audio. Null = master. */
+  outputTo?: TrackId | null
+  /** Clip color overrides per slot (optional visual layering). */
+  clipColors?: Record<number, string>
 }
 
 /**
  * Built-in voices for the prototype engine.
  *
- * All of these are synthesised in the browser, so the project ships no
+ * All of these are synthesised at runtime, so the project ships no
  * third-party audio and stays free of sample-library licensing entirely.
  */
 export type SynthVoice =
@@ -310,8 +333,25 @@ export type ClipContent =
   | { kind: 'synth'; voice: SynthVoice }
   /** The track's oscillator patch, played at the clip's pitch. */
   | { kind: 'osc'; patch: OscPatch }
-  /** Audio file playback arrives in Phase 2 with the native engine. */
+  /** Audio file playback. */
   | { kind: 'audio'; assetId: string }
+  /** MIDI clip: note events on a piano-roll grid. */
+  | { kind: 'midi'; notes: MidiNote[]; chordMode: boolean }
+
+/** A single MIDI note event inside a clip. */
+export interface MidiNote {
+  id: string
+  /** Pitch in MIDI note numbers (0-127). */
+  pitch: number
+  /** Start position in beats, relative to clip start. */
+  startBeat: number
+  /** Duration in beats. */
+  lengthBeats: number
+  /** Velocity 0..1. */
+  velocity: number
+  /** Muted notes still occupy grid but don't sound. */
+  muted: boolean
+}
 
 export interface Clip {
   id: ClipId
@@ -320,19 +360,37 @@ export interface Clip {
   /** Length in beats. The project tempo converts this to seconds. */
   lengthBeats: number
   content: ClipContent
+  /** Fade in duration in seconds (0 = none). */
+  fadeInSec?: number
+  /** Fade out duration in seconds (0 = none). */
+  fadeOutSec?: number
+  /** Gain applied to this clip (linear). */
+  gain?: number
+  /** Warp markers: map clip beats to audio seconds for time-stretching. */
+  warpMarkers?: WarpMarker[]
+  /** Loop points within the clip (beats). */
+  loopStart?: number
+  loopEnd?: number
+  /** Reverse playback. */
+  reverse?: boolean
+}
+
+/** A warp marker: clip beat -> source audio seconds. */
+export interface WarpMarker {
+  clipBeat: number
+  sourceSeconds: number
 }
 
 export interface Scene {
   id: SceneId
   name: string
+  color?: string
+  /** Tempo override for this scene (null = use project tempo). */
+  tempoOverride?: number
+  /** Time signature override for this scene (null = use project signature). */
+  timeSignatureOverride?: [number, number] | null
 }
 
-/**
- * A project as stored on disk.
- *
- * Timing is expressed in beats, never seconds. The project owns the tempo;
- * the host owns the sample rate.
- */
 export interface Project {
   schemaVersion: number
   name: string
@@ -352,6 +410,127 @@ export interface Project {
   scale: ScaleSettings
   /** Master bus level, linear gain (1 = unity). */
   masterVolume: number
+  /** Master bus insert effects (applied after all track outputs). */
+  masterDevices: EffectInstance[]
+  /** Send/return bus tracks (type 'return'). Audio routed here from sends. */
+  returnTracks: ReturnId[]
+  /** Send amount per source track -> return track. */
+  sends: SendRouting[]
+  /** Groups of tracks (folders / busses). */
+  groups: TrackGroup[]
+  /** Tempo automation over the arrangement (beat -> bpm). */
+  tempoAutomation: AutomationPoint[]
+  /** Time signature changes over the arrangement (beat -> [num, den]). */
+  timeSignatureChanges: TimeSignatureChange[]
+  /** Arrangement markers (named points on the timeline). */
+  markers: ArrangementMarker[]
+  /** Historial de deshacer/rehacer (estado de proyecto en snapshots). */
+  undoHistory: ProjectSnapshot[]
+  /** Automatización de parámetros por pista y dispositivo. */
+  automation: AutomationLane[]
+  /** MIDI control surface mappings (controller cc -> target param). */
+  midiMappings: MidiMapping[]
+  /** Plugin instances hosted in the project (VST3/CLAP placeholders). */
+  plugins: PluginInstance[]
+  /** Render settings (export). */
+  renderSettings: RenderSettings
+}
+
+/** A send routing from a source track to a return track. */
+export interface SendRouting {
+  id: string
+  sourceTrackId: TrackId
+  returnTrackId: ReturnId
+  /** 0..1 send amount (pre-fader). */
+  amount: number
+}
+
+/** A group (folder/bus) of tracks sharing a bus. */
+export interface TrackGroup {
+  id: GroupId
+  name: string
+  color: string
+  /** Track ids belonging to this group. */
+  trackIds: TrackId[]
+  /** Bus mixer state for the group. */
+  mixer: TrackMixer
+  devices: EffectInstance[]
+  /** Whether the group folder is collapsed in the UI. */
+  collapsed: boolean
+}
+
+/** A time signature change at a specific arrangement beat. */
+export interface TimeSignatureChange {
+  beat: number
+  timeSignature: [number, number]
+}
+
+/** A named marker on the arrangement timeline. */
+export interface ArrangementMarker {
+  id: string
+  name: string
+  beat: number
+  color: string
+}
+
+/** A MIDI control surface mapping. */
+export interface MidiMapping {
+  id: string
+  /** Controller CC number (0-127) or note number. */
+  cc: number
+  /** Type of controller message. */
+  type: 'cc' | 'note' | 'pitchbend' | 'aftertouch'
+  /** Target: trackId.deviceId.paramId or 'master.volume' etc. */
+  target: string
+  /** Scale the raw 0-127 value to this range. */
+  min: number
+  max: number
+  /** Whether the mapping is learned (active). */
+  enabled: boolean
+  /** Channel filter (1-16, 0 = all). */
+  channel: number
+}
+
+/** A hosted plugin instance placeholder (VST3 / CLAP / LV2). */
+export interface PluginInstance {
+  id: PluginId
+  /** Plugin format. */
+  format: 'vst3' | 'clap' | 'lv2'
+  /** Path or identifier of the plugin on the system. */
+  path: string
+  name: string
+  /** Which track this plugin is inserted on (null = master). */
+  trackId: TrackId | null
+  /** Serialised plugin state (preset). */
+  state: Record<string, unknown>
+  /** Whether the plugin window is open. */
+  editorOpen: boolean
+  /** Whether the plugin is known to have crashed. */
+  crashed: boolean
+}
+
+/** Render / export settings. */
+export interface RenderSettings {
+  /** 'realtime' | 'offline' (faster than realtime when possible). */
+  mode: 'realtime' | 'offline'
+  /** Output format. */
+  format: 'wav' | 'mp3' | 'flac' | 'ogg'
+  /** Sample rate for export. */
+  sampleRate: number
+  /** Bit depth. */
+  bitDepth: 16 | 24 | 32
+  /** Whether to dither when reducing bit depth. */
+  dither: boolean
+  /** Normalise to this dBFS peak (null = none). */
+  normaliseDb: number | null
+  /** Export stems per track (true) or single mix (false). */
+  stems: boolean
+  /** Include master effects in export. */
+  includeMaster: boolean
+  /** Start beat for render range. */
+  startBeat: number
+  /** End beat for render range (null = end of arrangement). */
+  endBeat: number | null
 }
 
 /** ---- Palette ---------------------------------------------------------- */
@@ -365,6 +544,10 @@ export const TRACK_COLORS = [
   '#a86ae8',
   '#e86ac0',
   '#8a8f99',
+  '#c86a6a',
+  '#6ac8a8',
+  '#6aa8c8',
+  '#a86ac8',
 ] as const
 
 export function colorAt(index: number): string {
@@ -378,7 +561,6 @@ export function createId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID()
   }
-  // Fallback for older runtimes.
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0
     const v = c === 'x' ? r : (r & 0x3) | 0x8
@@ -386,19 +568,25 @@ export function createId(): string {
   })
 }
 
-export function createTrack(name: string, index: number, type: TrackType = 'instrument'): Track {
+export function createTrack(
+  name: string,
+  index: number,
+  type: TrackType = 'instrument',
+): Track {
   return {
     id: createId(),
     name,
     type,
     color: colorAt(index),
-    mixer: { volume: 0.8, pan: 0, muted: false, solo: false, armed: false },
+    mixer: { volume: 0.8, pan: 0, muted: false, solo: false, armed: false, sends: {}, mono: false, phaseInvert: false, inputMonitor: 'off' },
     devices: [],
     sequencer: null,
+    groupId: null,
+    outputTo: null,
+    clipColors: {},
   }
 }
 
-/** Default step count: four beats of sixteenths. */
 export const DEFAULT_STEPS = 16
 
 export function createSequencer(
@@ -421,8 +609,21 @@ export function createScene(name: string): Scene {
   return { id: createId(), name }
 }
 
-export function createClip(name: string, color: string, voice: SynthVoice, lengthBeats = 4): Clip {
-  return { id: createId(), name, color, lengthBeats, content: { kind: 'synth', voice } }
+export function createClip(
+  name: string,
+  color: string,
+  voice: SynthVoice,
+  lengthBeats = 4,
+): Clip {
+  return { id: createId(), name, color, lengthBeats, content: { kind: 'synth', voice }, fadeInSec: 0, fadeOutSec: 0, gain: 1, warpMarkers: [], reverse: false }
+}
+
+export function createMidiClip(
+  name: string,
+  color: string,
+  lengthBeats = 4,
+): Clip {
+  return { id: createId(), name, color, lengthBeats, content: { kind: 'midi', notes: [], chordMode: false }, fadeInSec: 0, fadeOutSec: 0, gain: 1, warpMarkers: [], reverse: false }
 }
 
 /** Return the clip in a track's slot, or undefined if empty/out of range. */
@@ -443,9 +644,6 @@ export function isTrackAudible(project: Project, track: Track): boolean {
 
 // ==========================================================================
 // Phase 1.5 — assets, arrangement, pads, scale
-//
-// These concepts are added to the model now so the UI has something stable to
-// grow into. Not every one is wired to the engine yet; see ROADMAP.md.
 // ==========================================================================
 
 export type AssetId = string
@@ -464,8 +662,16 @@ export interface AudioAsset {
   durationSeconds: number
   /** Normalised 0..1 peak envelope, for drawing the waveform. */
   peaks: number[]
+  /** Sample rate of the source file. */
+  sampleRate: number
+  /** Channels (1 = mono, 2 = stereo). */
+  channels: number
   /** Present only at runtime. */
   buffer?: AudioBuffer
+  /** Original file path (for FileSystemAccessHandle re-resolution). */
+  filePath?: string
+  /** File modification timestamp for cache invalidation. */
+  fileLastModified?: number
 }
 
 /** A clip placed on the Arrangement timeline. References a Clip by id. */
@@ -476,6 +682,10 @@ export interface ArrangementClip {
   /** Position and length in beats. */
   startBeat: number
   lengthBeats: number
+  /** Gain override for this placement. */
+  gain?: number
+  /** Muted placement. */
+  muted?: boolean
 }
 
 /** What a pad triggers. */
@@ -487,6 +697,8 @@ export interface PadMapping {
   clipId: ClipId | null
   /** Track the clip belongs to; needed because clips live inside tracks. */
   trackId: TrackId | null
+  /** Velocity override when triggered by pad. */
+  velocity: number
 }
 
 /**
@@ -551,13 +763,6 @@ export const SCALE_LABELS: Record<ScaleName, string> = {
 
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const
 
-/**
- * Pitch and entry-grid settings.
- *
- * `gridBeats` is the quantise resolution for the sequencer, note entry and
- * Session clip launch. Keeping it in beats (not seconds) means changing
- * tempo does not break what the musician laid down.
- */
 export interface ScaleSettings {
   root: number
   scale: ScaleName
@@ -566,14 +771,19 @@ export interface ScaleSettings {
 }
 
 export const GRID_OPTIONS = [
+  { beats: 0.0625, label: '1/32' },
+  { beats: 0.125, label: '1/32t' },
   { beats: 0.25, label: '1/16' },
+  { beats: 0.333, label: '1/16t' },
   { beats: 0.5, label: '1/8' },
+  { beats: 0.667, label: '1/8t' },
   { beats: 1, label: '1/4' },
+  { beats: 1.333, label: '1/4t' },
   { beats: 2, label: '1/2' },
   { beats: 4, label: '1 compás' },
+  { beats: 8, label: '2 compases' },
 ] as const
 
-/** Build an empty pad grid for a preset, wired to nothing yet. */
 export function createPadGrid(preset: PadPreset): PadGrid {
   const { rows, cols } = PAD_PRESETS[preset]
   const pads: PadMapping[] = Array.from({ length: rows * cols }, () => ({
@@ -582,6 +792,7 @@ export function createPadGrid(preset: PadPreset): PadGrid {
     color: '#2b2b2b',
     clipId: null,
     trackId: null,
+    velocity: 1,
   }))
   return { rows, cols, pads }
 }
@@ -590,13 +801,11 @@ export function defaultScale(): ScaleSettings {
   return { root: 0, scale: 'minor', octave: 4, gridBeats: 0.5 }
 }
 
-/** Snap a beat position to the grid resolution. */
 export function quantise(beat: number, gridBeats: number): number {
   if (gridBeats <= 0) return beat
   return Math.round(beat / gridBeats) * gridBeats
 }
 
-/** Is this semitone inside the active scale? Used to dim notes that are out. */
 export function isInScale(semitone: number, scale: ScaleSettings): boolean {
   const relative = (((semitone - scale.root) % 12) + 12) % 12
   return SCALES[scale.scale].includes(relative)
@@ -628,6 +837,7 @@ export type EffectCategory =
   | 'modulation'
   | 'distortion'
   | 'creative'
+  | 'utility'
 
 export interface EffectParamDef {
   id: string
@@ -636,7 +846,9 @@ export interface EffectParamDef {
   max: number
   default: number
   unit?: string
-  curve?: 'linear' | 'exp'
+  curve?: 'linear' | 'exp' | 'db'
+  /** Whether automating this parameter produces clicks (needs smoothing). */
+  smooth?: boolean
 }
 
 export interface EffectDef {
@@ -648,10 +860,12 @@ export interface EffectDef {
 
 /** An effect placed on a track's insert chain. */
 export interface EffectInstance {
-  id: string
+  id: DeviceId
   type: EffectId
   enabled: boolean
   params: Record<string, number>
+  /** Whether this device is folded/collapsed in the UI. */
+  folded: boolean
 }
 
 export interface ClipLocation {
@@ -661,7 +875,6 @@ export interface ClipLocation {
   slotIndex: number
 }
 
-/** Locate any clip in the project, whether it sits in a slot or on the timeline. */
 export function findClip(project: Project, clipId: ClipId): ClipLocation | null {
   for (const track of project.tracks) {
     const row = project.slots[track.id] ?? []
@@ -679,4 +892,36 @@ export function findClip(project: Project, clipId: ClipId): ClipLocation | null 
     }
   }
   return null
+}
+
+// ==========================================================================
+// Undo / Automation / Project snapshot
+// ==========================================================================
+
+export type AutomationMode = 'off' | 'read' | 'write' | 'touch' | 'latch'
+
+/** Un snapshot del proyecto para deshacer/rehacer. */
+export interface ProjectSnapshot {
+  id: string
+  name: string
+  timestamp: number
+  project: Project
+}
+
+/** Un carril de automatización: un parámetro de un dispositivo a lo largo del tiempo. */
+export interface AutomationLane {
+  id: AutomationLaneId
+  trackId: TrackId
+  deviceId: string
+  paramId: string
+  /** Puntos (beat, valor) ordenados por beat. */
+  points: AutomationPoint[]
+  /** Curve type between points. */
+  curve: 'linear' | 'step' | 'smooth'
+}
+
+/** Un punto de automatización en un momento musical determinado. */
+export interface AutomationPoint {
+  beat: number
+  value: number
 }

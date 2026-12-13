@@ -153,6 +153,7 @@ export function formatBars(lengthBeats: number, beatsPerBar: number): string {
 function describeVoice(clip: Clip): string {
   if (clip.content.kind === 'audio') return 'audio'
   if (clip.content.kind === 'osc') return 'osciladores'
+  if (clip.content.kind !== 'synth') return 'desconocido'
   return clip.content.voice
 }
 

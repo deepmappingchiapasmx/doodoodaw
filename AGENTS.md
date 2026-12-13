@@ -16,10 +16,19 @@
 | Abreviatura | **DDD** |
 | Ruta raíz | `la carpeta del proyecto (raíz del repo)` |
 | Versión | `0.1.0` |
-| Fase actual | **Fase 1.12 en código (sesión en columnas). Siguiente: escucharlo; luego MIDI y VST3** |
+| Fase actual | **Fase 2 en código (motor nativo Rust + cpal completo, listo para compilar). Siguiente: instalar Rust y ejecutar `tauri:build`** |
 | Licencia | **AGPL-3.0-or-later** |
 | Idioma del código | Inglés (nombres de tipos, funciones, variables) |
 | Idioma de la interfaz | Español por defecto, con i18n preparado |
+
+**Novedades desde la última sesión:**
+- **Tauri 2 integrado:** `src-tauri/` con `Cargo.toml`, `tauri.conf.json` (instalador NSIS `.exe`), `main.rs`, `lib.rs` (todos los comandos IPC).
+- **Motor nativo Rust completo:** `src-tauri/src/engine.rs` (NativeEngine), `synth.rs` (polifónico 4 osciladores + ADSR + filtro), `effects.rs` (12 efectos de insert), `mixer.rs` (sends/returns/grupos/master con limitador).
+- **Puente TypeScript:** `src/core/engine/NativeEngineBridge.ts` implementa `DddEngine` sobre todos los comandos Tauri (render WAV, automatización, mute/solo, efectos).
+- **Deshacer/rehacer:** `Project.undoHistory`, `ProjectSnapshot`, `SCHEMA_VERSION = 6`, botones ↶/↷ en TransportBar, atajos Ctrl+Z / Ctrl+Y.
+- **Automatización en modelo:** `Project.automation`, `AutomationLane`, `AutomationPoint` con serialización.
+- **Sends/returns/grupos:** `Project.returnTracks`, `Project.sends`, `Project.groups`, `Track.groupId`, `Track.outputTo`, `TrackMixer.sends`.
+- **Documentación:** `FASE2_NATIVE_ENGINE.md` (guía completa de compilación e instalador).
 
 **No confundir:** el proyecto se llama **DooDooDaw / DDD**. Nombres antiguos
 como `DPStudio`, `DP Live` o `DPLive` están **obsoletos**. No los reintroduzcas.
@@ -120,18 +129,21 @@ de filtros, no un FFT. No lo vendas como vocoder de estudio.
 
 | # | Qué | Bloquea |
 |---|---|---|
-| 1 | **Verificar en un navegador real** que el secuenciador va a tiempo y el pad de voz suena | El planificador de lookahead ya está en el código (AD-009). Falta escucharlo |
-| 2 | **Afinar Osciladores de oído** (AD-011). El prototipo ya suena desde el secuenciador | Creación de sonido en el momento |
-| 3 | **Voces por género**: Detroit, acid, percusión latina, bossa, salsa, merengue, jazz | Que la biblioteca encaje con lo que hace el usuario |
-| 4 | **Warp markers**: marcadores de tiempo/frecuencia para sincronizar audio | Alineación de samples |
-| 5 | **Editor de samples y espectro** | Postpro |
-| 6 | **Alojar VST3 / CLAP** (jc303 para acid house, Surge XT, Dexed, OB-Xf, Stochas — todos GPL-3.0) | Ecosistema |
-| 7 | **APC Mini MK2** por Web MIDI (rejilla 8x8 mapeada a los pads, retroiluminación) | Directo |
-| 8 | **Motor nativo en Rust + Tauri** → \.exe, baja latencia | Todo lo que sea "en directo" |
+| 1 | **Instalar Rust** (https://rustup.rs/) y compilar el motor nativo | Requisito previo para todo lo de Fase 2+ |
+| 2 | **Ejecutar `npm run tauri:build`** para generar el instalador `.exe` | Distribución de escritorio |
+| 3 | **Verificar en navegador real** que el secuenciador va a tiempo y el pad de voz suena | El planificador de lookahead ya está en el código (AD-009). Falta escucharlo |
+| 4 | **Afinar Osciladores de oído** (AD-011). El prototipo ya suena desde el secuenciador | Creación de sonido en el momento |
+| 5 | **Voces por género**: Detroit, acid, percusión latina, bossa, salsa, merengue, jazz | Que la biblioteca encaje con lo que hace el usuario |
+| 6 | **Warp markers**: marcadores de tiempo/frecuencia para sincronizar audio | Alineación de samples |
+| 7 | **Editor de samples y espectro** | Postpro |
+| 8 | **Alojar VST3 / CLAP** (jc303 para acid house, Surge XT, Dexed, OB-Xf, Stochas — todos GPL-3.0) | Ecosistema (Fase 3) |
+| 9 | **APC Mini MK2** por Web MIDI (rejilla 8x8 mapeada a los pads, retroiluminación) | Directo (Fase 4) |
+| 10 | **Render a disco / bounce de stems** | Postproducción (Fase 4) |
+| 11 | **Automatización de parámetros** (grabar, editar, reproducir curvas) | Producción profesional (Fase 4) |
 
-**Lo que NO existe todavía:** motor nativo, hosting de VST3/CLAP, MIDI por
-cable, editor de samples, warp markers, render a disco, búsqueda de plugins
-instalados.
+**Lo que NO existe todavía:** motor nativo compilado (Rust no instalado en esta máquina),
+hosting de VST3/CLAP, MIDI por cable, editor de samples, warp markers, render a disco,
+búsqueda de plugins instalados, grabación de audio multitrack.
 
 ### 3.0 bis Cómo retomar el trabajo
 

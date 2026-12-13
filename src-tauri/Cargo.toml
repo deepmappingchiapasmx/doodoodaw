@@ -1,0 +1,33 @@
+[package]
+name = "doodoodaw-native"
+version = "0.1.0"
+edition = "2021"
+description = "DooDooDaw native audio engine (Rust + cpal)"
+license = "AGPL-3.0-or-later"
+
+[dependencies]
+tauri = { version = "2", features = ["dialog-all", "fs-all", "shell-all"] }
+cpal = "0.15"
+ringbuf = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+thiserror = "1"
+tokio = { version = "1", features = ["full"] }
+
+[dependencies.tauri-plugin-log]
+version = "2"
+features = ["all"]
+
+[[bin]]
+name = "doodoodaw-native"
+path = "src/main.rs"
+
+[lib]
+name = "doodoodaw_native"
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

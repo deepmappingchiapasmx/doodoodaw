@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ClipPlaybackState, DddEngine, TransportSnapshot, TriggerHandle } from './core/engine/Engine'
 import { WebAudioEngine } from './core/engine/WebAudioEngine'
+import { NativeEngineBridge } from './core/engine/NativeEngineBridge'
 import { beatsForDuration, snapToBars } from './core/audio/assets'
 import { EFFECTS } from './core/audio/effects'
 import { downloadWav } from './core/audio/wav'
@@ -37,6 +38,7 @@ import {
   type PadPreset,
   type OscPatch,
   type Project,
+  type ProjectSnapshot,
   type ScaleSettings,
   type SynthVoice,
   type Track,
@@ -64,7 +66,7 @@ interface Status {
 const IDLE_SNAPSHOT: TransportSnapshot = { playing: false, bpm: 120, positionBeats: 0 }
 
 export function App() {
-  const [project, setProject] = useState<Project>(() => loadFromLocalStorage() ?? createStarterProject())
+  const [project, setProjectRaw] = useState<Project>(() => loadFromLocalStorage() ?? createStarterProject())
   const [view, setView] = useState<ViewMode>('session')
   const [clipStates, setClipStates] = useState<Record<string, ClipPlaybackState>>({})
   const [snapshot, setSnapshot] = useState<TransportSnapshot>(IDLE_SNAPSHOT)
@@ -72,6 +74,49 @@ export function App() {
   const [status, setStatus] = useState<Status>({ message: 'Iniciando motor de audio…', kind: 'info' })
   const [engineReady, setEngineReady] = useState(false)
   const [engine, setEngine] = useState<DddEngine | null>(null)
+
+  /** Deshacer/rehacer: pila de snapshots y índice actual. */
+  const [undoHistory, setUndoHistory] = useState<ProjectSnapshot[]>(project.undoHistory ?? [])
+  const [undoIndex, setUndoIndex] = useState<number>(project.undoHistory ? project.undoHistory.length - 1 : -1)
+
+  // Wrapper que empuja un snapshot antes de aplicar el nuevo proyecto.
+  const setProject = useCallback((next: Project | ((prev: Project) => Project)): void => {
+    const prev = projectRef.current
+    const nextProject = typeof next === 'function' ? (next as (prev: Project) => Project)(prev) : next
+    // Empuja snapshot solo si el proyecto cambió realmente.
+    if (JSON.stringify(nextProject) !== JSON.stringify(prev)) {
+      const snap: ProjectSnapshot = {
+        id: createId(),
+        name: `Estado ${undoHistory.length + 1}`,
+        timestamp: Date.now(),
+        project: prev,
+      }
+      const nextHistory = [...undoHistory.slice(0, undoIndex + 1), snap]
+      // Limita el historial a los últimos 50 estados.
+      const trimmed = nextHistory.slice(-50)
+      setUndoHistory(trimmed)
+      setUndoIndex(trimmed.length - 1)
+    }
+    setProjectRaw(nextProject)
+  }, [project, undoHistory, undoIndex])
+
+  const undo = useCallback(() => {
+    if (undoIndex <= 0) return
+    const prev = undoHistory[undoIndex - 1]
+    if (!prev) return
+    setUndoIndex(undoIndex - 1)
+    setProjectRaw(prev.project)
+    void engineRef.current?.loadProject(prev.project)
+  }, [undoIndex, undoHistory])
+
+  const redo = useCallback(() => {
+    if (undoIndex >= undoHistory.length - 1) return
+    const next = undoHistory[undoIndex + 1]
+    if (!next) return
+    setUndoIndex(undoIndex + 1)
+    setProjectRaw(next.project)
+    void engineRef.current?.loadProject(next.project)
+  }, [undoIndex, undoHistory])
 
   // Pad assignment and arrangement editing share this selection.
   const [activeClip, setActiveClip] = useState<ClipLocation | null>(null)
@@ -109,7 +154,10 @@ export function App() {
   // ---- engine lifecycle -------------------------------------------------
 
   useEffect(() => {
-    const instance = new WebAudioEngine()
+    // En entorno Tauri (desktop) se usa el motor nativo vía IPC; en el
+    // navegador plano se usa el prototipo Web Audio API.
+    const isTauri = typeof window !== 'undefined' && !!(window as unknown as { __TAURI__?: unknown }).__TAURI__
+    const instance: DddEngine = isTauri ? new NativeEngineBridge() : new WebAudioEngine()
     engineRef.current = instance
     setEngine(instance)
 
@@ -135,7 +183,9 @@ export function App() {
         setEngineReady(true)
         setSnapshot(instance.getTransportSnapshot())
         setStatus({
-          message: 'Listo. Tab alterna Session y Arrangement. Los clips esperan a la rejilla.',
+          message: isTauri
+            ? 'Listo. Motor nativo (Tauri) activo. Tab alterna Session y Arrangement.'
+            : 'Listo. Tab alterna Session y Arrangement. Los clips esperan a la rejilla.',
           kind: 'ok',
         })
       })
@@ -1095,10 +1145,32 @@ export function App() {
           onClearClip(activeClip.trackId, activeClip.slotIndex)
         }
       }
+      // Deshacer / rehacer
+      if (event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey) {
+        if (event.key === 'z' || event.key === 'Z') {
+          event.preventDefault()
+          undo()
+          return
+        }
+        if (event.key === 'y' || event.key === 'Y') {
+          event.preventDefault()
+          redo()
+          return
+        }
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [togglePlay, launchNextScene, selectedArrangementId, onRemoveArrangement, activeClip, onClearClip])
+  }, [
+    togglePlay,
+    launchNextScene,
+    selectedArrangementId,
+    onRemoveArrangement,
+    activeClip,
+    onClearClip,
+    undo,
+    redo,
+  ])
 
   // ---- render -----------------------------------------------------------
 
@@ -1193,6 +1265,10 @@ export function App() {
         view={view}
         browserOpen={browserOpen}
         detailOpen={detailOpen}
+        canUndo={undoIndex > 0}
+        canRedo={undoIndex < undoHistory.length - 1}
+        onUndo={undo}
+        onRedo={redo}
         onViewChange={setView}
         onToggleBrowser={() => setBrowserOpen((open) => !open)}
         onToggleDetail={() => setDetailOpen((open) => !open)}

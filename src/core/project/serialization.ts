@@ -9,6 +9,7 @@
 import { EFFECTS, defaultParams } from '../audio/effects'
 import { sanitizeOscPatch } from '../audio/oscillator'
 import { ARP_MODES, VOICE_LABELS, type ArpMode } from '../types'
+import { createEmptyProject } from './starterProject'
 import {
   DEFAULT_MASTER_VOLUME,
   SCALES,
@@ -19,19 +20,29 @@ import {
   type ArrangementClip,
   type AssetId,
   type AudioAsset,
+  type AutomationLane,
+  type AutomationPoint,
   type Clip,
   type EffectId,
   type EffectInstance,
+  type MidiMapping,
   type PadGrid,
   type PadMapping,
+  type PluginInstance,
   type Project,
+  type ProjectSnapshot,
+  type RenderSettings,
   type ScaleName,
   type ScaleSettings,
   type Scene,
+  type SendRouting,
   type SynthVoice,
-  type TrackSequencer,
+  type TimeSignatureChange,
   type Track,
   type TrackId,
+  type TrackGroup,
+  type TrackSequencer,
+  type WarpMarker,
 } from '../types'
 
 const STORAGE_KEY = 'ddd.project.v1'
@@ -130,13 +141,22 @@ export function deserializeProject(json: string): Project {
     pads: parsePads(raw['pads']),
     scale: parseScale(raw['scale']),
     masterVolume: clamp(numOr(raw['masterVolume'], DEFAULT_MASTER_VOLUME), 0, 2),
+    masterDevices: parseDevices(raw['masterDevices']),
+    returnTracks: parseStringArray(raw['returnTracks']),
+    sends: parseSends(raw['sends']),
+    groups: parseGroups(raw['groups']),
+    tempoAutomation: parseAutomationPoints(raw['tempoAutomation']),
+    timeSignatureChanges: parseTimeSignatureChanges(raw['timeSignatureChanges']),
+    markers: parseMarkers(raw['markers']),
+    undoHistory: parseUndoHistory(raw['undoHistory']),
+    automation: parseAutomation(raw['automation']),
+    midiMappings: parseMidiMappings(raw['midiMappings']),
+    plugins: parsePlugins(raw['plugins']),
+    renderSettings: parseRenderSettings(raw['renderSettings']),
   }
 }
 
 // ---- phase 1.5 additions ------------------------------------------------
-//
-// These arrived in schema v2. Projects saved before that are migrated here with
-// sensible defaults rather than rejected.
 
 function parseAssets(value: unknown): Record<AssetId, AudioAsset> {
   const out: Record<AssetId, AudioAsset> = {}
@@ -150,8 +170,11 @@ function parseAssets(value: unknown): Record<AssetId, AudioAsset> {
       id,
       name: typeof entry['name'] === 'string' ? entry['name'] : id,
       durationSeconds: numOr(entry['durationSeconds'], 0),
+      sampleRate: numOr(entry['sampleRate'], 44100),
+      channels: numOr(entry['channels'], 2),
       peaks,
-      // buffer is intentionally absent: it is rebuilt at runtime.
+      filePath: typeof entry['filePath'] === 'string' ? entry['filePath'] : undefined,
+      fileLastModified: typeof entry['fileLastModified'] === 'number' ? entry['fileLastModified'] : undefined,
     }
   }
   return out
@@ -166,7 +189,6 @@ function parseDevices(value: unknown): EffectInstance[] {
     if (typeof type !== 'string' || !(type in EFFECTS)) continue
     const effectId = type as EffectId
     const rawParams = isRecord(entry['params']) ? entry['params'] : {}
-    // Start from the defaults so effects added in later versions still load.
     const params = defaultParams(effectId)
     for (const spec of EFFECTS[effectId].params) {
       const raw = rawParams[spec.id]
@@ -179,6 +201,7 @@ function parseDevices(value: unknown): EffectInstance[] {
       type: effectId,
       enabled: entry['enabled'] !== false,
       params,
+      folded: entry['folded'] === true,
     })
   }
   return out
@@ -198,6 +221,8 @@ function parseArrangement(value: unknown): ArrangementClip[] {
       clipId,
       startBeat: Math.max(0, numOr(entry['startBeat'], 0)),
       lengthBeats: Math.max(0.25, numOr(entry['lengthBeats'], 4)),
+      gain: clamp(numOr(entry['gain'], 1), 0, 2),
+      muted: entry['muted'] === true,
     })
   }
   return out
@@ -217,6 +242,7 @@ function parsePads(value: unknown): PadGrid {
       color: typeof entry?.['color'] === 'string' ? entry['color'] : '#2b2b2b',
       clipId: typeof entry?.['clipId'] === 'string' ? entry['clipId'] : null,
       trackId: typeof entry?.['trackId'] === 'string' ? entry['trackId'] : null,
+      velocity: clamp(numOr(entry?.['velocity'], 1), 0, 1),
     }
   })
   return { rows, cols, pads }
@@ -251,20 +277,36 @@ function parseTrack(value: unknown, index: number): Track {
   const volume = numOr(rawMixer['volume'], 0.8)
   const pan = numOr(rawMixer['pan'], 0)
 
+  const rawSends = isRecord(rawMixer['sends']) ? rawMixer['sends'] : {}
+  const sends: Record<string, number> = {}
+  for (const [k, v] of Object.entries(rawSends)) {
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      sends[k] = clamp(v, 0, 1)
+    }
+  }
+
   return {
     id,
     name,
     type: (value['type'] as Track['type']) ?? 'instrument',
     color: typeof value['color'] === 'string' ? value['color'] : '#8a8f99',
-    devices: parseDevices(value['devices']),
-    sequencer: parseSequencer(value['sequencer']),
+    icon: typeof value['icon'] === 'string' ? value['icon'] : undefined,
     mixer: {
       volume: clamp(volume, 0, 2),
       pan: clamp(pan, -1, 1),
       muted: rawMixer['muted'] === true,
       solo: rawMixer['solo'] === true,
       armed: rawMixer['armed'] === true,
+      sends,
+      mono: rawMixer['mono'] === true,
+      phaseInvert: rawMixer['phaseInvert'] === true,
+      inputMonitor: rawMixer['inputMonitor'] === 'on' ? 'on' : rawMixer['inputMonitor'] === 'auto' ? 'auto' : 'off',
     },
+    devices: parseDevices(value['devices']),
+    sequencer: parseSequencer(value['sequencer']),
+    groupId: typeof value['groupId'] === 'string' ? value['groupId'] : null,
+    outputTo: typeof value['outputTo'] === 'string' ? value['outputTo'] : null,
+    clipColors: isRecord(value['clipColors']) ? value['clipColors'] as Record<number, string> : {},
   }
 }
 
@@ -304,6 +346,11 @@ function parseScene(value: unknown, index: number): Scene {
   return {
     id: typeof id === 'string' && id.length > 0 ? id : `scene-${index}`,
     name: typeof name === 'string' && name.length > 0 ? name : `Escena ${index + 1}`,
+    color: typeof value['color'] === 'string' ? value['color'] : undefined,
+    tempoOverride: typeof value['tempoOverride'] === 'number' ? value['tempoOverride'] : undefined,
+    timeSignatureOverride: Array.isArray(value['timeSignatureOverride']) && value['timeSignatureOverride'].length === 2
+      ? [value['timeSignatureOverride'][0] as number, value['timeSignatureOverride'][1] as number]
+      : null,
   }
 }
 
@@ -315,9 +362,258 @@ function parseClip(value: unknown, index: number): Clip {
     name: typeof value['name'] === 'string' ? value['name'] : 'Clip',
     color: typeof value['color'] === 'string' ? value['color'] : '#6aa8e8',
     lengthBeats: clamp(numOr(value['lengthBeats'], 4), 0.25, 64),
+    fadeInSec: clamp(numOr(value['fadeInSec'], 0), 0, 10),
+    fadeOutSec: clamp(numOr(value['fadeOutSec'], 0), 0, 10),
+    gain: clamp(numOr(value['gain'], 1), 0, 2),
+    warpMarkers: parseWarpMarkers(value['warpMarkers']),
+    loopStart: typeof value['loopStart'] === 'number' ? value['loopStart'] : undefined,
+    loopEnd: typeof value['loopEnd'] === 'number' ? value['loopEnd'] : undefined,
+    reverse: value['reverse'] === true,
     content: content['kind'] === 'audio'
       ? { kind: 'audio', assetId: String(content['assetId'] ?? '') }
-      : { kind: 'synth', voice: (content['voice'] as SynthVoice) ?? 'pad' },
+      : content['kind'] === 'midi'
+        ? {
+            kind: 'midi',
+            notes: parseMidiNotes(content['notes']),
+            chordMode: content['chordMode'] === true,
+          }
+        : { kind: 'synth', voice: (content['voice'] as SynthVoice) ?? 'pad' },
+  }
+}
+
+function parseMidiNotes(value: unknown): { id: string; pitch: number; startBeat: number; lengthBeats: number; velocity: number; muted: boolean }[] {
+  if (!Array.isArray(value)) return []
+  return value.map((n, i) => {
+    if (!isRecord(n)) return { id: `note-${i}`, pitch: 60, startBeat: 0, lengthBeats: 1, velocity: 0.9, muted: false }
+    return {
+      id: typeof n['id'] === 'string' ? n['id'] : `note-${i}`,
+      pitch: clamp(Math.round(numOr(n['pitch'], 60)), 0, 127),
+      startBeat: Math.max(0, numOr(n['startBeat'], 0)),
+      lengthBeats: Math.max(0.125, numOr(n['lengthBeats'], 1)),
+      velocity: clamp(numOr(n['velocity'], 0.9), 0, 1),
+      muted: n['muted'] === true,
+    }
+  })
+}
+
+function parseWarpMarkers(value: unknown): WarpMarker[] {
+  if (!Array.isArray(value)) return []
+  return value.map((m) => {
+    if (!isRecord(m)) return { clipBeat: 0, sourceSeconds: 0 }
+    return { clipBeat: Math.max(0, numOr(m['clipBeat'], 0)), sourceSeconds: Math.max(0, numOr(m['sourceSeconds'], 0)) }
+  })
+}
+
+function parseUndoHistory(value: unknown): ProjectSnapshot[] {
+  if (!Array.isArray(value)) return []
+  return value.map((entry, i) => {
+    if (!isRecord(entry)) return emptySnapshot(i)
+    return {
+      id: typeof entry['id'] === 'string' && entry['id'].length > 0 ? entry['id'] : createId(),
+      name: typeof entry['name'] === 'string' ? entry['name'] : `Deshacer ${i + 1}`,
+      timestamp: typeof entry['timestamp'] === 'number' ? entry['timestamp'] : Date.now(),
+      project: createEmptyProject(),
+    }
+  })
+}
+
+function parseAutomation(value: unknown): AutomationLane[] {
+  if (!Array.isArray(value)) return []
+  return value.map((entry) => {
+    if (!isRecord(entry)) return emptyAutomation()
+    const rawPoints = Array.isArray(entry['points']) ? entry['points'] : []
+    const points: AutomationPoint[] = rawPoints.map((p) => {
+      if (!isRecord(p)) return { beat: 0, value: 0 }
+      return {
+        beat: Math.max(0, numOr(p['beat'], 0)),
+        value: numOr(p['value'], 0),
+      }
+    })
+    return {
+      id: typeof entry['id'] === 'string' ? entry['id'] : createId(),
+      trackId: typeof entry['trackId'] === 'string' ? entry['trackId'] : '',
+      deviceId: typeof entry['deviceId'] === 'string' ? entry['deviceId'] : '',
+      paramId: typeof entry['paramId'] === 'string' ? entry['paramId'] : '',
+      points,
+      curve: entry['curve'] === 'step' ? 'step' : entry['curve'] === 'smooth' ? 'smooth' : 'linear',
+    }
+  })
+}
+
+function parseAutomationPoints(value: unknown): AutomationPoint[] {
+  if (!Array.isArray(value)) return []
+  return value.map((p) => {
+    if (!isRecord(p)) return { beat: 0, value: 120 }
+    return { beat: Math.max(0, numOr(p['beat'], 0)), value: numOr(p['value'], 120) }
+  })
+}
+
+function parseTimeSignatureChanges(value: unknown): TimeSignatureChange[] {
+  if (!Array.isArray(value)) return []
+  return value.map((c) => {
+    if (!isRecord(c)) return { beat: 0, timeSignature: [4, 4] }
+    const ts = Array.isArray(c['timeSignature']) && c['timeSignature'].length === 2
+      ? ([c['timeSignature'][0] as number, c['timeSignature'][1] as number] as [number, number])
+      : ([4, 4] as [number, number])
+    return { beat: Math.max(0, numOr(c['beat'], 0)), timeSignature: ts }
+  })
+}
+
+function parseMarkers(value: unknown): { id: string; name: string; beat: number; color: string }[] {
+  if (!Array.isArray(value)) return []
+  return value.map((m, i) => {
+    if (!isRecord(m)) return { id: `marker-${i}`, name: `Marcador ${i + 1}`, beat: 0, color: '#7fb2ff' }
+    return {
+      id: typeof m['id'] === 'string' ? m['id'] : `marker-${i}`,
+      name: typeof m['name'] === 'string' ? m['name'] : `Marcador ${i + 1}`,
+      beat: Math.max(0, numOr(m['beat'], 0)),
+      color: typeof m['color'] === 'string' ? m['color'] : '#7fb2ff',
+    }
+  })
+}
+
+function emptySnapshot(index: number): ProjectSnapshot {
+  return {
+    id: `snapshot-${index}`,
+    name: `Deshacer ${index + 1}`,
+    timestamp: Date.now(),
+    project: createEmptyProject(),
+  }
+}
+
+function emptyAutomation(): AutomationLane {
+  return { id: createId(), trackId: '', deviceId: '', paramId: '', points: [], curve: 'linear' }
+}
+
+function parseStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((v): v is string => typeof v === 'string')
+}
+
+function parseSends(value: unknown): SendRouting[] {
+  if (!Array.isArray(value)) return []
+  return value.map((s) => {
+    if (!isRecord(s)) return emptySend()
+    return {
+      id: typeof s['id'] === 'string' ? s['id'] : createId(),
+      sourceTrackId: typeof s['sourceTrackId'] === 'string' ? s['sourceTrackId'] : '',
+      returnTrackId: typeof s['returnTrackId'] === 'string' ? s['returnTrackId'] : '',
+      amount: clamp(numOr(s['amount'], 0.2), 0, 1),
+    }
+  })
+}
+
+function emptySend(): SendRouting {
+  return { id: createId(), sourceTrackId: '', returnTrackId: '', amount: 0.2 }
+}
+
+function parseGroups(value: unknown): TrackGroup[] {
+  if (!Array.isArray(value)) return []
+  return value.map((g) => {
+    if (!isRecord(g)) return emptyGroup()
+    const trackIds = Array.isArray(g['trackIds']) ? g['trackIds'].filter((t): t is string => typeof t === 'string') : []
+    const gm = g['mixer'] as Record<string, unknown> | undefined
+    return {
+      id: typeof g['id'] === 'string' ? g['id'] : createId(),
+      name: typeof g['name'] === 'string' ? g['name'] : 'Grupo',
+      color: typeof g['color'] === 'string' ? g['color'] : '#8a8f99',
+      trackIds,
+      mixer: {
+        volume: clamp(numOr(gm?.volume, 0.8), 0, 2),
+        pan: clamp(numOr(gm?.pan, 0), -1, 1),
+        muted: gm?.muted === true,
+        solo: gm?.solo === true,
+        armed: gm?.armed === true,
+        sends: {},
+        mono: false,
+        phaseInvert: false,
+        inputMonitor: 'off',
+      },
+      devices: parseDevices(g['devices']),
+      collapsed: g['collapsed'] === true,
+    }
+  })
+}
+
+function emptyGroup(): TrackGroup {
+  return {
+    id: createId(),
+    name: 'Grupo',
+    color: '#8a8f99',
+    trackIds: [],
+    mixer: { volume: 0.8, pan: 0, muted: false, solo: false, armed: false, sends: {}, mono: false, phaseInvert: false, inputMonitor: 'off' },
+    devices: [],
+    collapsed: false,
+  }
+}
+
+function parseMidiMappings(value: unknown): MidiMapping[] {
+  if (!Array.isArray(value)) return []
+  return value.map((m) => {
+    if (!isRecord(m)) return emptyMidiMapping()
+    return {
+      id: typeof m['id'] === 'string' ? m['id'] : createId(),
+      cc: clamp(Math.round(numOr(m['cc'], 0)), 0, 127),
+      type: m['type'] === 'note' ? 'note' : m['type'] === 'pitchbend' ? 'pitchbend' : m['type'] === 'aftertouch' ? 'aftertouch' : 'cc',
+      target: typeof m['target'] === 'string' ? m['target'] : '',
+      min: numOr(m['min'], 0),
+      max: numOr(m['max'], 127),
+      enabled: m['enabled'] !== false,
+      channel: clamp(Math.round(numOr(m['channel'], 0)), 0, 16),
+    }
+  })
+}
+
+function emptyMidiMapping(): MidiMapping {
+  return { id: createId(), cc: 0, type: 'cc', target: '', min: 0, max: 127, enabled: true, channel: 0 }
+}
+
+function parsePlugins(value: unknown): PluginInstance[] {
+  if (!Array.isArray(value)) return []
+  return value.map((p) => {
+    if (!isRecord(p)) return emptyPlugin()
+    return {
+      id: typeof p['id'] === 'string' ? p['id'] : createId(),
+      format: p['format'] === 'clap' ? 'clap' : p['format'] === 'lv2' ? 'lv2' : 'vst3',
+      path: typeof p['path'] === 'string' ? p['path'] : '',
+      name: typeof p['name'] === 'string' ? p['name'] : 'Plugin',
+      trackId: typeof p['trackId'] === 'string' ? p['trackId'] : null,
+      state: isRecord(p['state']) ? p['state'] : {},
+      editorOpen: p['editorOpen'] === true,
+      crashed: p['crashed'] === true,
+    }
+  })
+}
+
+function emptyPlugin(): PluginInstance {
+  return { id: createId(), format: 'vst3', path: '', name: 'Plugin', trackId: null, state: {}, editorOpen: false, crashed: false }
+}
+
+function parseRenderSettings(value: unknown): RenderSettings {
+  const base = {
+    mode: 'offline' as const,
+    format: 'wav' as const,
+    sampleRate: 44100,
+    bitDepth: 24 as const,
+    dither: true,
+    normaliseDb: -1,
+    stems: false,
+    includeMaster: true,
+    startBeat: 0,
+    endBeat: null as number | null,
+  }
+  if (!isRecord(value)) return base
+  return {
+    mode: value['mode'] === 'realtime' ? 'realtime' : 'offline',
+    format: value['format'] === 'mp3' ? 'mp3' : value['format'] === 'flac' ? 'flac' : value['format'] === 'ogg' ? 'ogg' : 'wav',
+    sampleRate: numOr(value['sampleRate'], 44100),
+    bitDepth: value['bitDepth'] === 16 ? 16 : value['bitDepth'] === 32 ? 32 : 24,
+    dither: value['dither'] !== false,
+    normaliseDb: typeof value['normaliseDb'] === 'number' ? value['normaliseDb'] : -1,
+    stems: value['stems'] === true,
+    includeMaster: value['includeMaster'] !== false,
+    startBeat: Math.max(0, numOr(value['startBeat'], 0)),
+    endBeat: typeof value['endBeat'] === 'number' ? value['endBeat'] : null,
   }
 }
 

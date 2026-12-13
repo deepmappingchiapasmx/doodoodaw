@@ -199,7 +199,7 @@ export function defaultParams(type: EffectId): Record<string, number> {
 }
 
 export function createEffectInstance(type: EffectId): EffectInstance {
-  return { id: cryptoId(), type, enabled: true, params: defaultParams(type) }
+  return { id: cryptoId(), type, enabled: true, params: defaultParams(type), folded: false }
 }
 
 /** Normalise a parameter into the declared range and shape. */

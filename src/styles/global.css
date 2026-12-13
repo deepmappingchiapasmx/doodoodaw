@@ -318,6 +318,18 @@ input {
   font-weight: 600;
 }
 
+.btn--undo,
+.btn--redo {
+  min-width: 30px;
+  font-size: 14px;
+}
+
+.btn--undo.is-disabled,
+.btn--redo.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .btn--play {
   min-width: 64px;
   font-weight: 700;

@@ -1,0 +1,180 @@
+{
+  "$schema": "https://schemas.tauri.dev/config.json",
+  "productName": "DooDooDaw",
+  "version": "0.1.0",
+  "identifier": "com.doodoodaw.app",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "useCustomBootstrap": false
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "DooDooDaw",
+        "width": 1400,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 700,
+        "resizable": true,
+        "fullscreen": false,
+        "decorations": true,
+        "transparent": false,
+        "alwaysOnTop": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: ws: http: https:;",
+      "capabilities": []
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icns/icon.icns",
+      "icons/ico/icon.ico"
+    ],
+    "windows": {
+      "installerLanguages": ["es", "en"],
+      "installerMode": "admin",
+      "menuCategory": false,
+      "menuName": "DooDooDaw",
+      "publisherName": "DooDooDaw",
+      "productName": "DooDooDaw",
+      "shortcutName": "DooDooDaw",
+      "trustCodeSign": false,
+      "wix": {
+        "language": "es-ES",
+        "upgradeCode": "00000000-0000-0000-0000-000000000001"
+      },
+      "nsis": {
+        "displayLanguageSelector": true,
+        "language": "2052",
+        "artifactName": "DooDooDaw-Setup-${version}.exe",
+        "installerIcon": "icons/ico/icon.ico",
+        "uninstallerIcon": "icons/ico/icon.ico",
+        "finishPage": true,
+        "startMenu": true,
+        "desktopShortcut": true,
+        "quickLaunchShortcut": false,
+        "runAfterFinish": true,
+        "zipSections": "none",
+        "perMachine": true,
+        "allowedUsers": "all",
+        "createShortcutOnAllUsers": true,
+        "oneClick": false,
+        "include": null,
+        "uninstallationMode": "default",
+        "deleteAppDataOnUninstall": false,
+        "compression": "lzmsolid",
+        "dictionarySize": 32,
+        "solid": true
+      },
+      "webviewInstallMode": "offlineInstaller",
+      "webviewInstallModeSkip": false,
+      "environmentVariables": []
+    },
+    "macOS": {
+      "frameworks": [],
+      "minimumVersion": "13.0",
+      "exceptionDomain": "",
+      "signingIdentity": null,
+      "entitlements": null,
+      "providerShortName": null,
+      "archiveFormat": "zip",
+      "compressionLevel": 5,
+      "skipSigningWarnings": false
+    },
+    "linux": {
+      "deb": {
+        "depends": ["libgtk-3-0", "libwebkit2gtk-4.0-37"],
+        "category": "AudioVideo",
+        "executableName": "doodoodaw",
+        "icon": "icons/128x128.png",
+        "packageName": "doodoodaw",
+        "name": "DooDooDaw",
+        "publisher": "DooDooDaw",
+        "section": "sound",
+        "shortDescription": "Open source DAW for live performance and production",
+        "longDescription": "DooDooDaw is an open source digital audio workstation focused on live performance, fast production and integrated post-production.",
+        "dependsArch": [],
+        "lintianOverrides": [],
+        "controlPrefix": null,
+        "copyright": "© 2026 DooDooDaw",
+        "triggers": [],
+        "triggerControl": null,
+        "maintainer": "Estanyol (Deep Mapping) <deepmapping.chiapas@gmail.com>",
+        "customFields": {},
+        "conflicts": [],
+        "breaks": [],
+        "replaces": [],
+        "provides": [],
+        "multiattr": null,
+        "multiArch": null,
+        "priority": null,
+        "essential": false,
+        "architecture": null,
+        "installedSize": null,
+        "enhances": [],
+        "preInstalls": [],
+        "postInstalls": [],
+        "preRemoves": [],
+        "postRemoves": [],
+        "triggersControl": null,
+        "include": null,
+        "debIntegration": "systemd-tmpfiles",
+        "compression": "xz"
+      },
+      "appimage": {
+        "systemIntegration": false,
+        "artifactName": "DooDooDaw-${version}.AppImage",
+        "description": "DooDooDaw - Open source DAW for live performance and production",
+        "license": "AGPL-3.0-or-later",
+        "release": null,
+        "appId": "com.doodoodaw.app",
+        "name": "DooDooDaw",
+        "icon": "icons/128x128.png",
+        "execution": null,
+        "appType": null,
+        "categories": ["AudioVideo"],
+        "extraAppMetada": {},
+        "confinement": null,
+        "usesPulseAudio": false,
+        "usesPipewire": false,
+        "usesJACK": false,
+        "usesALSA": true,
+        "desktopEntry": null,
+        "appstream": null,
+        "extraArgs": [],
+        "extraFiles": [],
+        "xdgMimeTypes": []
+      },
+      "useAppImage": true,
+      "useDeb": true,
+      "useRpm": false,
+      "useFlatpak": false,
+      "usePacman": false
+    },
+    "externalBin": [],
+    "longDescription": "DooDooDaw es un DAW de código abierto enfocado en directos, producción rápida y postproducción. Flujo de trabajo al estilo Session View con motor de audio nativo de baja latencia.",
+    "shortDescription": "DooDooDaw - DAW open source para directos y producción",
+    "copyright": "© 2026 DooDooDaw - AGPL-3.0-or-later",
+    "deb": {},
+    "macOS": {},
+    "rpm": {},
+    "update": {
+      "pubkey": "",
+      "endpoints": [],
+      "timeout": 0,
+      "windows": {
+        "installMode": "passiveInstall"
+      }
+    }
+  }
+}

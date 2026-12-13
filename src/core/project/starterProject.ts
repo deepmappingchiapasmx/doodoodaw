@@ -21,7 +21,7 @@ import {
 
 interface TrackBlueprint {
   name: string
-  type: 'audio' | 'midi' | 'instrument'
+  type: 'audio' | 'midi' | 'instrument' | 'return'
   voice: SynthVoice
   /** Scene index -> voice override, or null for an empty slot. */
   clips: Record<number, { voice: SynthVoice; name: string } | null>
@@ -39,6 +39,12 @@ const BLUEPRINT: TrackBlueprint[] = [
     type: 'midi',
     voice: 'hat',
     clips: { 0: { voice: 'hat', name: 'Hat' }, 1: { voice: 'hat', name: 'Hat Open' } },
+  },
+  {
+    name: 'Snare',
+    type: 'midi',
+    voice: 'snare',
+    clips: { 0: { voice: 'snare', name: 'Snare' }, 2: { voice: 'snare', name: 'Snare' } },
   },
   {
     name: 'Bass',
@@ -72,7 +78,7 @@ const BLUEPRINT: TrackBlueprint[] = [
   },
   {
     name: 'FX Return',
-    type: 'audio',
+    type: 'return',
     voice: 'pad',
     clips: {},
   },
@@ -94,6 +100,24 @@ export function createStarterProject(): Project {
     })
   })
 
+  // Add a return track for reverb/delay sends.
+  const returnTrack = createTrack('Reverb Return', tracks.length, 'return')
+  returnTrack.mixer.sends = {}
+  const returnTrackId = returnTrack.id
+  const returnSlots: Record<TrackId, (null)[]> = { [returnTrackId]: scenes.map(() => null) }
+  tracks.push(returnTrack)
+  Object.assign(slots, returnSlots)
+
+  // Add a send routing from each audio/instrument track to the return.
+  const sends = tracks
+    .filter((t) => t.type !== 'return' && t.type !== 'master')
+    .map((t) => ({
+      id: createId(),
+      sourceTrackId: t.id,
+      returnTrackId,
+      amount: 0.2,
+    }))
+
   return {
     schemaVersion: SCHEMA_VERSION,
     name: `Proyecto sin título ${new Date().toLocaleDateString('es-ES')}`,
@@ -107,6 +131,29 @@ export function createStarterProject(): Project {
     pads: createPadGrid('8x8'),
     scale: defaultScale(),
     masterVolume: DEFAULT_MASTER_VOLUME,
+    masterDevices: [],
+    returnTracks: [returnTrackId],
+    sends,
+    groups: [],
+    tempoAutomation: [],
+    timeSignatureChanges: [],
+    markers: [],
+    undoHistory: [],
+    automation: [],
+    midiMappings: [],
+    plugins: [],
+    renderSettings: {
+      mode: 'offline',
+      format: 'wav',
+      sampleRate: 44100,
+      bitDepth: 24,
+      dither: true,
+      normaliseDb: -1,
+      stems: false,
+      includeMaster: true,
+      startBeat: 0,
+      endBeat: null,
+    },
   }
 }
 
@@ -119,6 +166,23 @@ export function createEmptyProject(trackCount = 8, sceneCount = 8): Project {
   for (const track of tracks) {
     slots[track.id] = scenes.map(() => null)
   }
+
+  // Add a master return track for reverb.
+  const returnTrack = createTrack('Reverb Return', trackCount, 'return')
+  returnTrack.mixer.sends = {}
+  const returnTrackId = returnTrack.id
+  tracks.push(returnTrack)
+  slots[returnTrackId] = scenes.map(() => null)
+
+  const sends = tracks
+    .filter((t) => t.type !== 'return')
+    .map((t) => ({
+      id: createId(),
+      sourceTrackId: t.id,
+      returnTrackId,
+      amount: 0.2,
+    }))
+
   return {
     schemaVersion: SCHEMA_VERSION,
     name: `Proyecto ${createId().slice(0, 8)}`,
@@ -132,5 +196,28 @@ export function createEmptyProject(trackCount = 8, sceneCount = 8): Project {
     pads: createPadGrid('4x4'),
     scale: defaultScale(),
     masterVolume: DEFAULT_MASTER_VOLUME,
+    masterDevices: [],
+    returnTracks: [returnTrackId],
+    sends,
+    groups: [],
+    tempoAutomation: [],
+    timeSignatureChanges: [],
+    markers: [],
+    undoHistory: [],
+    automation: [],
+    midiMappings: [],
+    plugins: [],
+    renderSettings: {
+      mode: 'offline',
+      format: 'wav',
+      sampleRate: 44100,
+      bitDepth: 24,
+      dither: true,
+      normaliseDb: -1,
+      stems: false,
+      includeMaster: true,
+      startBeat: 0,
+      endBeat: null,
+    },
   }
 }

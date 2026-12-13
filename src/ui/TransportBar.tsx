@@ -18,9 +18,13 @@ interface TransportBarProps {
   view: ViewMode
   browserOpen: boolean
   detailOpen: boolean
+  canUndo: boolean
+  canRedo: boolean
   onViewChange: (view: ViewMode) => void
   onToggleBrowser: () => void
   onToggleDetail: () => void
+  onUndo: () => void
+  onRedo: () => void
   onTogglePlay: () => void
   onStop: () => void
   onBpmChange: (bpm: number) => void
@@ -50,9 +54,13 @@ export function TransportBar({
   view,
   browserOpen,
   detailOpen,
+  canUndo,
+  canRedo,
   onViewChange,
   onToggleBrowser,
   onToggleDetail,
+  onUndo,
+  onRedo,
   onTogglePlay,
   onStop,
   onBpmChange,
@@ -84,6 +92,26 @@ export function TransportBar({
       </div>
 
       <div className="transport__group">
+        <button
+          type="button"
+          className={`btn btn--undo${!canUndo ? ' is-disabled' : ''}`}
+          onClick={onUndo}
+          disabled={!canUndo}
+          title="Deshacer (Ctrl+Z)"
+          aria-label="Deshacer"
+        >
+          ↶
+        </button>
+        <button
+          type="button"
+          className={`btn btn--redo${!canRedo ? ' is-disabled' : ''}`}
+          onClick={onRedo}
+          disabled={!canRedo}
+          title="Rehacer (Ctrl+Y)"
+          aria-label="Rehacer"
+        >
+          ↷
+        </button>
         <button
           type="button"
           className={`btn btn--play${snapshot.playing ? ' is-playing' : ''}`}

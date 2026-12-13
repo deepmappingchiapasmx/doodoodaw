@@ -299,3 +299,14 @@ Objetivo: lo que diferencia a DDD.
 | Aislamiento de plugins que fallan | Medio | `crank` lo resuelve con procesos separados |
 | Mantenimiento open source a largo plazo | Alto | AGPL garantiza que las mejoras regresen; hay que mantener el código pequeño y simple |
 | Alcance excesivo (fases 4 son enormes) | Alto | Priorizar por uso real del usuario, no por completitud de la lista |
+
+---
+
+## Fase 1.13 y Fase 2 (en código) — 2026-12-13
+
+- [x] Deshacer/rehacer (esquema de proyecto versión 6)
+- [x] Automatización, sends/returns y grupos en el modelo de datos
+- [x] Motor nativo en Rust (`src-tauri/`) y puente `NativeEngineBridge.ts`
+- [x] Instalador de escritorio configurado con Tauri 2 (NSIS)
+- [ ] Compilar y probar el motor nativo (requiere Rust) y generar los íconos
+- [ ] Publicar un primer instalador estable

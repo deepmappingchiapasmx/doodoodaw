@@ -13,18 +13,31 @@
 ## Estado
 
 **Fase 1 — Interfaz Session View.** Prototipo funcional, motor de audio
-simulado vía Web Audio API.
+simulado vía Web Audio API. El repositorio ya incluye el **motor nativo (Rust + cpal) y la
+configuración del instalador de escritorio (Tauri 2)**, pendientes de compilar y probar.
 
 | Fase | Contenido | Estado |
 |---|---|---|
 | 0 | Validación del flujo de trabajo | Hecho |
 | **1** | **Session View, clips, escenas, mixer, persistencia** | **En curso** |
-| 2 | Motor nativo (Rust + Tauri), baja latencia, grabación | Pendiente |
+| 1.13 | Deshacer/rehacer, automatización y sends/returns/grupos en el modelo, puente al motor nativo | **Hecho (en código)** |
+| 2 | Motor nativo (Rust + cpal) e instalador .exe con Tauri | **En código; pendiente de compilar y probar** |
 | 3 | Hosting VST3 / CLAP / LV2 | Pendiente |
 | 4 | MIDI real, MIDI Map, Arrangement View, render y stems | Pendiente |
 | 5 | Publicación open source | **Hecho (código publicado; sin release estable)** |
 
 ---
+
+## Novedades (13 de diciembre de 2026)
+
+- **Motor nativo en Rust** (`src-tauri/src/`): motor con `cpal`, sintetizador polifónico de 4 osciladores con ADSR y filtro, 12 efectos de insert y mezclador con sends, returns, grupos y bus master con limitador. Incluye render offline a WAV y metrónomo.
+- **Puente TypeScript** (`src/core/engine/NativeEngineBridge.ts`): implementa la interfaz `DddEngine` sobre los comandos de Tauri, de modo que la interfaz usa el mismo código con el motor del navegador o el nativo.
+- **Deshacer / rehacer** (Ctrl+Z / Ctrl+Y, botones ↶ y ↷) y esquema de proyecto versión 6 (automatización, sends/returns y grupos en el modelo).
+- **Instalador de escritorio con Tauri 2** configurado (NSIS para Windows; macOS y Linux en la configuración). Guía en [BUILD_INSTALER.md](BUILD_INSTALER.md) y [FASE2_NATIVE_ENGINE.md](FASE2_NATIVE_ENGINE.md).
+- Análisis de competidores y ajustes recomendados en [ANALYSIS_AND_COMPARISON.md](ANALYSIS_AND_COMPARISON.md).
+- Historial completo en [CHANGELOG.md](CHANGELOG.md).
+
+> El motor nativo y el instalador **aún no se han compilado ni probado en una máquina con Rust**; la versión que puedes usar hoy es la del navegador (pasos de abajo).
 
 ## Instalación paso a paso
 
@@ -85,9 +98,22 @@ npm run preview     # sirve el build de producción en http://localhost:4173
 
 Para publicarlo en tu propio servidor estático, sube el contenido de `dist/` tras `npm run build`. *Verificado en Linux con Node 24: `npm ci`, `npm run dev`, `typecheck`, `build` y `preview`. En Windows/macOS los comandos son los mismos.*
 
+## Instalador de escritorio (experimental, Tauri 2)
+
+Para compilar la versión de escritorio necesitas, además de Node.js, [Rust](https://rustup.rs/) (toolchain estable) y WebView2 (viene con Windows 10/11).
+
+```bash
+npm install
+npm run tauri:build   # compila el motor Rust y genera el instalador
+```
+
+En Windows el instalador queda en `src-tauri/target/release/bundle/nsis/` (nombre `DooDooDaw-Setup-<versión>.exe`). Para desarrollo con el motor nativo usa `npm run tauri:dev`.
+
+> **Nota:** los íconos rasterizados que pide `src-tauri/tauri.conf.json` (PNG, ICO, ICNS) no están en el repositorio; solo está el logotipo vectorial `src-tauri/icons/icon.svg`. Genera los íconos antes de compilar (por ejemplo con `npx tauri icon src-tauri/icons/icon.svg`). Guía completa en [BUILD_INSTALER.md](BUILD_INSTALER.md).
+
 ## Primeros pasos: tu primera sesión
 
-> Esta es una **versión prototipo (Fase 1)**: el audio usa la Web Audio API del navegador y algunos sonidos son sintetizados. El motor nativo en Rust llegará en fases posteriores.
+> Esta es una **versión prototipo (Fase 1)**: el audio usa la Web Audio API del navegador y algunos sonidos son sintetizados. El motor nativo en Rust ya está en el repositorio (ver *Novedades*), pendiente de compilar y probar.
 
 **1. Conoce la pantalla (Session View).** Cada **columna** es una pista (Kick, Hat, Bass…); cada **cuadro** es un clip; cada **fila** a la derecha es una **escena** (Intro, Groove, Break, Full). Abajo hay el panel de detalle (*Notas*, *Dispositivos*, *Voz*). Arriba: transporte (Play, Stop, Metro, tempo, volumen master) y selector de vistas.
 
