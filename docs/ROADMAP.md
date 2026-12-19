@@ -79,7 +79,7 @@ Pendiente en este bloque:
 - [x] Onda dibujada dentro de los clips (Session View)
 - [ ] Selección múltiple de clips
 - [x] Copiar clips entre pistas arrastrando (Alt+arrastrar)
-- [ ] Atajos de teclado para la línea de tiempo
+- [x] Atajos de teclado para la línea de tiempo (+/- zoom, Supr borra, Ctrl+D duplica, ←/→ desplaza por rejilla)
 
 ---
 

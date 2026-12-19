@@ -9,7 +9,7 @@
  * editing, automation or warping UI yet. See ROADMAP.md.
  */
 
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { TransportSnapshot } from '../core/engine/Engine'
 import { findClip, quantise, type ArrangementClip, type Project, type TrackId } from '../core/types'
 
@@ -23,6 +23,7 @@ interface ArrangementViewProps {
   onResize: (id: string, lengthBeats: number) => void
   onSelect: (id: string | null) => void
   onRemove: (id: string) => void
+  onDuplicate: (id: string) => void
   onAppendFromTrack: (trackId: TrackId) => void
   onSelectTrack: (trackId: TrackId) => void
 }
@@ -39,12 +40,63 @@ export function ArrangementView({
   onResize,
   onSelect,
   onRemove,
+  onDuplicate,
   onAppendFromTrack,
   onSelectTrack,
 }: ArrangementViewProps) {
   const dragRef = useRef<DragState | null>(null)
   const beatsPerBar = project.timeSignature[0]
   const gridBeats = project.scale.gridBeats
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      const target = event.target
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return
+      }
+
+      const entry = selectedId
+        ? project.arrangement.find((c) => c.id === selectedId)
+        : undefined
+
+      if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+        if (event.key === '+' || event.key === '=') {
+          event.preventDefault()
+          onZoom(Math.min(80, pxPerBeat + 8))
+          return
+        }
+        if (event.key === '-') {
+          event.preventDefault()
+          onZoom(Math.max(12, pxPerBeat - 8))
+          return
+        }
+        if (entry) {
+          if (event.key === 'Delete' || event.key === 'Backspace') {
+            event.preventDefault()
+            onRemove(entry.id)
+            return
+          }
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault()
+            const delta = event.key === 'ArrowRight' ? gridBeats : -gridBeats
+            onMove(entry.id, Math.max(0, entry.startBeat + delta))
+            return
+          }
+        }
+      }
+
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+        if ((event.key === 'd' || event.key === 'D') && entry) {
+          event.preventDefault()
+          onDuplicate(entry.id)
+          return
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [selectedId, project.arrangement, pxPerBeat, gridBeats, onZoom, onMove, onRemove, onDuplicate])
 
   const totalBeats = useMemo(() => {
     const end = project.arrangement.reduce((max, c) => Math.max(max, c.startBeat + c.lengthBeats), 0)
@@ -101,7 +153,7 @@ export function ArrangementView({
         <span className="arr__hint">
           Play reproduce esta línea. El + copia el primer clip de la pista.
           Arrastra para mover · borde derecho para la duración · Supr borra ·
-          rejilla {gridBeats}♩
+          Ctrl+D duplica · ←/→ mueve en rejilla · +/- zoom · rejilla {gridBeats}♩
         </span>
         <span className="transport__spacer" />
         <button

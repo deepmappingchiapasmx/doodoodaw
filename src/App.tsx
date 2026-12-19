@@ -551,6 +551,21 @@ export function App() {
     setSelectedArrangementId(null)
   }, [])
 
+  /** Duplicate an arrangement clip right after its original on the same lane. */
+  const onDuplicateArrangement = useCallback((id: string) => {
+    setProject((prev) => {
+      const source = prev.arrangement.find((c) => c.id === id)
+      if (!source) return prev
+      const copy = {
+        ...source,
+        id: createId(),
+        startBeat: source.startBeat + source.lengthBeats,
+      }
+      return { ...prev, arrangement: [...prev.arrangement, copy] }
+    })
+    setStatus({ message: 'Clip duplicado en la línea de tiempo.', kind: 'ok' })
+  }, [])
+
   /** Place a copy of a track's first Session clip at the end of its lane. */
   const onAppendFromTrack = useCallback((trackId: TrackId) => {
     setProject((prev) => {
@@ -1207,6 +1222,7 @@ export function App() {
       onResize={onResizeArrangement}
       onSelect={setSelectedArrangementId}
       onRemove={onRemoveArrangement}
+      onDuplicate={onDuplicateArrangement}
       onAppendFromTrack={onAppendFromTrack}
       onSelectTrack={selectTrack}
     />
