@@ -82,7 +82,7 @@ export function SessionView({
       <div
         className="session__grid"
         style={{
-          gridTemplateColumns: `repeat(${Math.max(trackCount, 1)}, minmax(148px, 1fr)) 96px`,
+          gridTemplateColumns: `repeat(${Math.max(trackCount, 1)}, minmax(var(--cell-w, 148px), 1fr)) 96px`,
           gridTemplateRows: `auto repeat(${sceneCount}, var(--slot-h)) 34px`,
         }}
       >

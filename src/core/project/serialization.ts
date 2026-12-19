@@ -8,8 +8,9 @@
 
 import { EFFECTS, defaultParams } from '../audio/effects'
 import { sanitizeOscPatch } from '../audio/oscillator'
-import { ARP_MODES, VOICE_LABELS, type ArpMode } from '../types'
+import { ARP_MODES, VOICE_LABELS, isCellSize, type ArpMode } from '../types'
 import {
+  DEFAULT_CELL_SIZE,
   DEFAULT_MASTER_VOLUME,
   SCALES,
   SCHEMA_VERSION,
@@ -19,6 +20,7 @@ import {
   type ArrangementClip,
   type AssetId,
   type AudioAsset,
+  type CellSize,
   type Clip,
   type EffectId,
   type EffectInstance,
@@ -35,6 +37,7 @@ import {
 } from '../types'
 
 const STORAGE_KEY = 'ddd.project.v1'
+const CELL_SIZE_STORAGE_KEY = 'ddd.cellSize.v1'
 
 export class ProjectFormatError extends Error {
   constructor(message: string) {
@@ -346,6 +349,30 @@ export function clearLocalStorage(): void {
     window.localStorage.removeItem(STORAGE_KEY)
   } catch {
     // Nothing to clean up.
+  }
+}
+
+/**
+ * Clip-cell size (appearance). Stored apart from the project: it is a
+ * per-browser preference, so it survives loading a different project and
+ * is not carried by exported `.ddd.json` files. Any missing or invalid
+ * value falls back to `DEFAULT_CELL_SIZE`.
+ */
+export function loadCellSize(): CellSize {
+  try {
+    const raw = window.localStorage.getItem(CELL_SIZE_STORAGE_KEY)
+    return isCellSize(raw) ? raw : DEFAULT_CELL_SIZE
+  } catch (err) {
+    console.warn('[DDD] no se pudo leer el tamaño de celda guardado', err)
+    return DEFAULT_CELL_SIZE
+  }
+}
+
+export function saveCellSize(size: CellSize): void {
+  try {
+    window.localStorage.setItem(CELL_SIZE_STORAGE_KEY, size)
+  } catch (err) {
+    console.warn('[DDD] no se pudo guardar el tamaño de celda', err)
   }
 }
 

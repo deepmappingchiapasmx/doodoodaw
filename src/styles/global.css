@@ -33,13 +33,29 @@
   /* transport */
   --play: #7ee08a;
 
+  /* clip-cell size: "normal" defaults; compact/large override below */
   --row-h: 76px;
   --slot-h: 52px;
+  --cell-w: 148px;
   --head-w: 190px;
   --radius: 3px;
 
   --font: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
   --mono: 'Cascadia Mono', 'Consolas', ui-monospace, monospace;
+}
+
+/* Clip-cell size (transport "Celdas" control). The app sets
+   `data-cell-size` on <html> and persists the choice in localStorage. */
+:root[data-cell-size='compact'] {
+  --row-h: 56px;
+  --slot-h: 36px;
+  --cell-w: 104px;
+}
+
+:root[data-cell-size='large'] {
+  --row-h: 96px;
+  --slot-h: 76px;
+  --cell-w: 196px;
 }
 
 * {
@@ -255,6 +271,20 @@ input {
   accent-color: var(--accent);
 }
 
+.transport__group label.transport__label {
+  cursor: pointer;
+}
+
+.transport__select {
+  padding: 3px 6px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--text);
+}
+
 .transport__value--master {
   min-width: 44px;
   text-align: right;
@@ -427,7 +457,7 @@ input {
 .session__cells {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(96px, 1fr);
+  grid-auto-columns: minmax(var(--cell-w, 96px), 1fr);
   align-content: start;
 }
 

@@ -4,6 +4,7 @@
 
 import { useEffect, useRef } from 'react'
 import type { DddEngine, TransportSnapshot } from '../core/engine/Engine'
+import { CELL_SIZES, CELL_SIZE_LABELS, isCellSize, type CellSize } from '../core/types'
 
 export type ViewMode = 'session' | 'arrangement' | 'pads'
 
@@ -14,6 +15,7 @@ interface TransportBarProps {
   bpm: number
   masterVolume: number
   metronomeEnabled: boolean
+  cellSize: CellSize
   beatsPerBar: number
   view: ViewMode
   browserOpen: boolean
@@ -26,6 +28,7 @@ interface TransportBarProps {
   onBpmChange: (bpm: number) => void
   onMasterVolume: (value: number) => void
   onToggleMetronome: () => void
+  onCellSizeChange: (size: CellSize) => void
   onNew: () => void
   onOpen: () => void
   onSave: () => void
@@ -46,6 +49,7 @@ export function TransportBar({
   bpm,
   masterVolume,
   metronomeEnabled,
+  cellSize,
   beatsPerBar,
   view,
   browserOpen,
@@ -58,6 +62,7 @@ export function TransportBar({
   onBpmChange,
   onMasterVolume,
   onToggleMetronome,
+  onCellSizeChange,
   onNew,
   onOpen,
   onSave,
@@ -147,6 +152,29 @@ export function TransportBar({
         <div className="mastermeter" title="Nivel master">
           <div ref={masterMeterRef} className="mastermeter__fill" style={{ height: '0%' }} />
         </div>
+      </div>
+
+      <div className="transport__group">
+        <label className="transport__label" htmlFor="cell-size-select">
+          Celdas
+        </label>
+        <select
+          id="cell-size-select"
+          className="transport__select"
+          value={cellSize}
+          onChange={(e) => {
+            const next = e.target.value
+            if (isCellSize(next)) onCellSizeChange(next)
+          }}
+          title="Tamaño de las celdas de clip (se guarda en este navegador)"
+          aria-label="Tamaño de las celdas de clip"
+        >
+          {CELL_SIZES.map((size) => (
+            <option key={size} value={size}>
+              {CELL_SIZE_LABELS[size]}
+            </option>
+          ))}
+        </select>
       </div>
 
       <span className="transport__spacer" />

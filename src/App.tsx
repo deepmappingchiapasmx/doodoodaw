@@ -6,7 +6,7 @@
  * kept in sync.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ClipPlaybackState, DddEngine, TransportSnapshot, TriggerHandle } from './core/engine/Engine'
 import { WebAudioEngine } from './core/engine/WebAudioEngine'
 import { beatsForDuration, snapToBars } from './core/audio/assets'
@@ -15,8 +15,10 @@ import { downloadWav } from './core/audio/wav'
 import { createEmptyProject, createStarterProject } from './core/project/starterProject'
 import {
   downloadProject,
+  loadCellSize,
   loadFromLocalStorage,
   pickProjectFile,
+  saveCellSize,
   saveToLocalStorage,
 } from './core/project/serialization'
 import {
@@ -31,6 +33,7 @@ import {
   isTrackAudible,
   type ArpMode,
   type AudioAsset,
+  type CellSize,
   type Clip,
   type ClipLocation,
   type EffectId,
@@ -100,6 +103,8 @@ export function App() {
   const [recordedAssets, setRecordedAssets] = useState<AudioAsset[]>([])
   /** Metronome click toggle (transport setting, not saved). */
   const [metronomeEnabled, setMetronomeEnabled] = useState(false)
+  /** Clip-cell size (appearance, persisted in localStorage, not in the project). */
+  const [cellSize, setCellSize] = useState<CellSize>(() => loadCellSize())
 
   const engineRef = useRef<DddEngine | null>(null)
   const oscPreviewRef = useRef<TriggerHandle | null>(null)
@@ -175,6 +180,13 @@ export function App() {
     const id = window.setTimeout(() => saveToLocalStorage(projectRef.current), 15000)
     return () => window.clearTimeout(id)
   }, [project])
+
+  // Appearance: expose the cell size to CSS and persist it in this browser.
+  // Layout effect so a stored size applies before the first paint.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.cellSize = cellSize
+    saveCellSize(cellSize)
+  }, [cellSize])
 
   // ---- session view handlers -------------------------------------------
 
@@ -1189,6 +1201,7 @@ export function App() {
         bpm={project.bpm}
         masterVolume={project.masterVolume}
         metronomeEnabled={metronomeEnabled}
+        cellSize={cellSize}
         beatsPerBar={project.timeSignature[0]}
         view={view}
         browserOpen={browserOpen}
@@ -1201,6 +1214,7 @@ export function App() {
         onBpmChange={onBpmChange}
         onMasterVolume={onMasterVolume}
         onToggleMetronome={onToggleMetronome}
+        onCellSizeChange={setCellSize}
         onNew={onNew}
         onOpen={onOpen}
         onSave={onSave}

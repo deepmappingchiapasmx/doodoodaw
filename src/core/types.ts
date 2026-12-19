@@ -17,6 +17,31 @@ export const SCHEMA_VERSION = 4
 /** Default master bus level, linear gain (1 = unity). */
 export const DEFAULT_MASTER_VOLUME = 0.85
 
+/**
+ * Clip-cell size (appearance setting).
+ *
+ * This is window state, not project data (see AD-012: which panels are open
+ * is window state too), so it is deliberately NOT a `Project` field and does
+ * not bump `SCHEMA_VERSION`. The app persists it in `localStorage` instead
+ * (see `loadCellSize`/`saveCellSize` in `core/project/serialization.ts`).
+ * The CSS variables it drives live in `src/styles/global.css`
+ * (`--slot-h`, `--cell-w`, `--row-h` under `:root[data-cell-size='…']`).
+ */
+export const CELL_SIZES = ['compact', 'normal', 'large'] as const
+export type CellSize = (typeof CELL_SIZES)[number]
+
+export const CELL_SIZE_LABELS: Record<CellSize, string> = {
+  compact: 'Compacta',
+  normal: 'Normal',
+  large: 'Grande',
+}
+
+export const DEFAULT_CELL_SIZE: CellSize = 'normal'
+
+export function isCellSize(value: unknown): value is CellSize {
+  return typeof value === 'string' && (CELL_SIZES as readonly string[]).includes(value)
+}
+
 export type TrackType = 'audio' | 'midi' | 'instrument' | 'group' | 'master'
 
 /**

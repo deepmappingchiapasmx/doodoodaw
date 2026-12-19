@@ -98,6 +98,7 @@ correcto, sin errores de consola. Lo que existe hoy:
 - **Medidor de nivel master** en la barra de transporte (se enciende en rojo cerca de saturar)
 - **Renombrar escenas** (el nombre de cada escena es editable en su fila)
 - **Quitar un clip** de una ranura de Session con la tecla Supr
+- **Tamaño de celdas de clip** compacto/normal/grande en la barra de transporte (variables CSS `--slot-h`/`--cell-w`/`--row-h`); se guarda en `localStorage`, no en el proyecto (es estado de la ventana, AD-012)
 
 **Cadena de efectos.** Cada pista tiene insertores. Las declaraciones están en
 `src/core/audio/effects.ts` (datos) y los nodos se construyen allí mismo. La UI

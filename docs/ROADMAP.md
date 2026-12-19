@@ -51,7 +51,7 @@ Objetivo: **algo que se pueda abrir, ver y tocar.** Motor de audio simulado.
 - [ ] Selección rectangular de varios clips
 - [x] Guardado automático (~15 s tras la última edición)
 - [x] Control de volumen global (master)
-- [ ] Ajustes de appearance (tamaño de celdas)
+- [x] Ajustes de appearance (tamaño de celdas compacto/normal/grande en la barra de transporte, guardado en `localStorage`)
 
 ### 1.5 Ampliación — Vistas y audio real 🔄 En curso
 
