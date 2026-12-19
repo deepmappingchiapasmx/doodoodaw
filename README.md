@@ -137,6 +137,12 @@ En Windows el instalador queda en `src-tauri/target/release/bundle/nsis/` (nombr
 
 **7. Arma tu canción en la línea de tiempo (Arrangement).** Pulsa **Arrangement** (o **Tab**). El botón **+** de cada pista añade su clip al final; arrastra para mover, usa el borde derecho para cambiar la duración, **Supr** para borrar, y los botones **−/+** para el zoom.
 
+Atajos de teclado en la línea de tiempo:
+- **+ / −** acercar y alejar el zoom.
+- **Supr** (o **Retroceso**) borra el clip seleccionado.
+- **Ctrl+D** duplica el clip seleccionado, colocándolo justo a continuación.
+- **← / →** desplazan el clip seleccionado un paso de la rejilla (`gridBeats` de la barra de escala).
+
 ![Arrangement](docs/capturas/06-arrangement.png)
 
 **8. Toca en vivo con Pads.** La vista **Pads** ofrece rejillas de 4×4 hasta 8×8 y 4×16 (pensadas para controladores como el APC Mini). **Mayús+clic** asigna el clip seleccionado a un pad, y **REC** graba un loop.
