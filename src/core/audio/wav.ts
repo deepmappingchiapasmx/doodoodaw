@@ -7,8 +7,6 @@
  * DddEngine interface (AD-001); this file is a serialiser, not audio code.
  */
 
-import type { AudioAsset } from '../types'
-
 function writeAscii(view: DataView, offset: number, text: string): void {
   for (let i = 0; i < text.length; i += 1) {
     view.setUint8(offset + i, text.charCodeAt(i))
@@ -50,14 +48,17 @@ export function audioBufferToWav(buffer: AudioBuffer): Blob {
   return new Blob([arrayBuffer], { type: 'audio/wav' })
 }
 
-/** Download an asset's decoded buffer as a WAV file, when it exists. */
-export function downloadWav(asset: AudioAsset): void {
-  if (!asset.buffer) return
-  const blob = audioBufferToWav(asset.buffer)
+/** File name for an exported WAV, sanitised for common filesystems. */
+export function wavFileName(assetName: string): string {
+  return `${assetName.replace(/[^\w-]+/g, '_') || 'loop'}.wav`
+}
+
+/** Trigger a browser download of a blob under the given file name. */
+export function downloadBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = `${asset.name.replace(/[^\w-]+/g, '_') || 'loop'}.wav`
+  anchor.download = fileName
   document.body.appendChild(anchor)
   anchor.click()
   document.body.removeChild(anchor)

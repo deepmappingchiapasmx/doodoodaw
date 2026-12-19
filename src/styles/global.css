@@ -313,6 +313,11 @@ input {
   transform: translateY(1px);
 }
 
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .btn--primary {
   background: var(--bg-slot);
   font-weight: 600;

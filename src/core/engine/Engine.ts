@@ -10,7 +10,7 @@
  * See docs/DECISIONS.md AD-001.
  */
 
-import type { AudioAsset, Clip, EffectId, EffectInstance, Project, TrackId, TrackSequencer } from '../types'
+import type { AssetId, AudioAsset, Clip, EffectId, EffectInstance, Project, TrackId, TrackSequencer } from '../types'
 
 /** Opaque handle returned by triggerClip, used to stop that specific voice. */
 export type TriggerHandle = string
@@ -137,6 +137,15 @@ export interface DddEngine {
    * The engine owns the AudioContext, so decoding lives behind the interface.
    */
   decodeAsset(file: File): Promise<AudioAsset>
+
+  /**
+   * Encode an asset's decoded buffer as a WAV file.
+   *
+   * The UI passes only the asset id; the buffer stays engine-side (AD-001).
+   * Returns null when the asset is unknown or its buffer is not in
+   * memory (for example after reloading a saved project).
+   */
+  exportAssetAsWav(assetId: AssetId): Blob | null
 
   /**
    * Capture everything the master bus plays.

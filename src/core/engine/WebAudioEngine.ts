@@ -15,6 +15,7 @@
  */
 
 import type {
+  AssetId,
   AudioAsset,
   Clip,
   EffectId,
@@ -29,6 +30,7 @@ import type {
 import { computePeaks } from '../audio/assets'
 import { createEffectInstance, createEffectNodes } from '../audio/effects'
 import { sanitizeOscPatch, scaleRootHz } from '../audio/oscillator'
+import { audioBufferToWav } from '../audio/wav'
 import { DEFAULT_MASTER_VOLUME, VOICE_LABELS, createId, getSlot, isTrackAudible } from '../types'
 import type {
   ClipPlaybackState,
@@ -1085,6 +1087,12 @@ export class WebAudioEngine implements DddEngine {
       peaks: computePeaks(buffer),
       buffer,
     }
+  }
+
+  exportAssetAsWav(assetId: AssetId): Blob | null {
+    const buffer = this.project?.assets[assetId]?.buffer
+    if (!buffer) return null
+    return audioBufferToWav(buffer)
   }
 
   // ---- live microphone -------------------------------------------------

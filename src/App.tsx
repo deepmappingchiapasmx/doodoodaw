@@ -11,7 +11,7 @@ import type { ClipPlaybackState, DddEngine, TransportSnapshot, TriggerHandle } f
 import { WebAudioEngine } from './core/engine/WebAudioEngine'
 import { beatsForDuration, snapToBars } from './core/audio/assets'
 import { EFFECTS } from './core/audio/effects'
-import { downloadWav } from './core/audio/wav'
+import { downloadBlob, wavFileName } from './core/audio/wav'
 import { createEmptyProject, createStarterProject } from './core/project/starterProject'
 import {
   downloadProject,
@@ -732,9 +732,23 @@ export function App() {
     [libraryTargetTrackId],
   )
 
-  /** Export a captured loop as a WAV file download. */
+  /**
+   * Export an audio asset as a WAV file download.
+   *
+   * The engine encodes the buffer behind DddEngine (AD-001); the shell only
+   * triggers the browser download. A missing buffer (reloaded project)
+   * is reported instead of claiming a download happened.
+   */
   const onExportWav = useCallback((asset: AudioAsset) => {
-    downloadWav(asset)
+    const blob = engineRef.current?.exportAssetAsWav(asset.id) ?? null
+    if (!blob) {
+      setStatus({
+        message: `"${asset.name}" no está disponible para exportar en esta sesión. Vuelve a importar o grabar el audio.`,
+        kind: 'error',
+      })
+      return
+    }
+    downloadBlob(blob, wavFileName(asset.name))
     setStatus({ message: `"${asset.name}" exportado como WAV.`, kind: 'ok' })
   }, [])
 
@@ -1105,6 +1119,10 @@ export function App() {
   const selectedTrack =
     project.tracks.find((t) => t.id === selectedTrackId) ?? project.tracks[0] ?? null
   const edited = activeClip ? findSlotById(project, activeClip.clip.id) : null
+  const editedAsset =
+    edited && edited.clip.content.kind === 'audio'
+      ? (project.assets[edited.clip.content.assetId] ?? null)
+      : null
   const rackTrackId = detailOpen && detailTab === 'devices' ? (selectedTrack?.id ?? null) : null
 
   const openDevices = (trackId: TrackId): void => {
@@ -1274,6 +1292,22 @@ export function App() {
                     >
                       +
                     </button>
+                    {editedAsset ? (
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={!editedAsset.buffer}
+                        onClick={() => onExportWav(editedAsset)}
+                        title={
+                          editedAsset.buffer
+                            ? `Exportar "${editedAsset.name}" como WAV`
+                            : 'Audio no disponible en esta sesión: vuelve a importar o grabar el archivo para exportarlo'
+                        }
+                        aria-label={`Exportar ${editedAsset.name} como WAV`}
+                      >
+                        Exportar WAV
+                      </button>
+                    ) : null}
                   </>
                 ) : (
                   <span className="clipedit__empty">

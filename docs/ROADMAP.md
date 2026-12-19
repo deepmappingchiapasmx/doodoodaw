@@ -107,7 +107,7 @@ el proyecto es libre de verdad.
 
 Pendiente:
 - [ ] Guardar los loops grabados junto al proyecto
-- [ ] Exportar un loop como fichero WAV
+- [x] Exportar un loop como fichero WAV
 - [ ] Recortar el loop a mano (marcadores de entrada/salida)
 
 ---

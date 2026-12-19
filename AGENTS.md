@@ -85,6 +85,7 @@ correcto, sin errores de consola. Lo que existe hoy:
 - **Barra de escala y rejilla**: tónica, escala, octava, cuantización. Siempre visible. La rejilla también fija cuándo entran y salen los clips de Session
 - **Importación de audio real** (WAV/MP3/FLAC/OGG) con decodificación y picos
 - Reproducción de clips de audio reales, estirados al tempo del proyecto
+- **Exportar WAV**: botón en el detalle del clip de audio y en la Biblioteca, vía `exportAssetAsWav()` de `DddEngine`
 - Guardado/carga en JSON + localStorage, con migración desde el esquema v1
 - **Volumen master** global en la barra de transporte (0–200 %), guardado en el proyecto
 - **Atajos de teclado**: Espacio (play/stop), Enter (siguiente escena), Tab (alternar vistas), Supr (borrar clip de Arrangement)
